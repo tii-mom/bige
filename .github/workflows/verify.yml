@@ -21,6 +21,8 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm run verify
       - run: git diff --exit-code
+      - name: Strict 1.6Mbps performance target (independent from functional gate)
+        run: pnpm run verify:performance
       - uses: actions/upload-artifact@v4
         if: always()
         with:

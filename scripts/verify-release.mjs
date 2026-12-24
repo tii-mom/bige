@@ -6,8 +6,9 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { staticQA } from './static-qa.mjs'
 const root = process.cwd()
+const performanceOnly = process.argv.includes('--performance')
 mkdirSync('output/review', { recursive:true })
-const log = createWriteStream('output/review/verify.log', { flags:'w' })
+const log = createWriteStream(performanceOnly?'output/review/verify-performance.log':'output/review/verify.log', { flags:'w' })
 const emit = (s) => { process.stdout.write(s); log.write(s) }
 function run(program, args, opts = {}) {
   emit('\n$ '+program+' '+args.join(' ')+'\n')
@@ -30,10 +31,13 @@ const runCase = async(name,args,env=fixture)=>{
 let live, off, offdir
 try {
   if (!process.argv.includes('--built')) await run('pnpm',['run','build'])
-  await run('pnpm',['test'])
+  if(!performanceOnly) await run('pnpm',['test'])
   live = await staticQA(resolve('dist'))
   fixture.BIGE_TEST_URL = live.url
   emit('Local synthetic fixture '+live.url+'; engines '+engines.join(',')+'\n')
+  if(performanceOnly){
+    await runCase('strict-slow-network-target',['tests/cards-v21.mjs'],{...fixture,BIGE_TEST_ENGINES:'chromium',BIGE_CARDS_FUNCTIONAL_ONLY:'0',BIGE_CARDS_MAX_MS:'8500',BIGE_CARDS_LATENCY:'150',BIGE_CARDS_FOCUSED:'1',BIGE_CARDS_TIMING_ONLY:'1',BIGE_CARDS_WEAK_ONLY:'1'})
+  } else {
   const focused = process.argv.includes('--focused')
   const cases = focused ? ['roast','closure'] : ['browser','resilience','roast','closure','live','protocol-preview']
   if (!focused && engines.includes('chromium')) cases.push('compat')
@@ -55,9 +59,10 @@ try {
   off = await staticQA(join(offdir,'dist'))
   await runCase('promotions-enabled-disabled',['tests/promotions.mjs',live.url,off.url])
   const newCases = readdirSync('tests').filter(f=>/^(v2[123]-.*|cards-v21|privacy-v21|protocol-v21-routes)\.mjs$/.test(f)).sort()
-  for (const name of newCases) await runCase(name,['tests/'+name])
+  for (const name of newCases) await runCase(name,['tests/'+name],name==='cards-v21.mjs'?{...fixture,BIGE_CARDS_FUNCTIONAL_ONLY:'1'}:fixture)
+  }
   if(results.some(x=>x.status==='FAIL'))throw Error('Release verification failed: '+results.filter(x=>x.status==='FAIL').map(x=>x.name).join(', '))
-  emit('\nPASS: '+(focused?'focused (legacy matrix not run)':'full')+' local release gates; engines '+engines.join(',')+'\n')
+  emit('\nPASS: '+(performanceOnly?'strict performance':process.argv.includes('--focused')?'focused functional (legacy matrix not run)':'full functional')+' local gates; engines '+engines.join(',')+'\n')
 } catch (error) {
   emit('\nFAIL: '+String(error)+'\n')
   process.exitCode=1
@@ -65,6 +70,6 @@ try {
   if(off) await off.close()
   if(live) await live.close()
   if(offdir) rmSync(offdir,{recursive:true,force:true})
-  writeFileSync('output/review/verify-results.json',JSON.stringify({engines,results},null,2)+'\n')
+  writeFileSync(performanceOnly?'output/review/verify-performance-results.json':'output/review/verify-results.json',JSON.stringify({engines,results},null,2)+'\n')
   log.end()
 }

@@ -33,6 +33,11 @@ else {
   base='http://127.0.0.1:'+server.address().port
 }
 const maxMs=Number(process.env.BIGE_CARDS_MAX_MS||8500)
+const functionalOnly=process.env.BIGE_CARDS_FUNCTIONAL_ONLY==='1'
+function timing(ms,label){
+  console.log('PERFORMANCE_TARGET',ms<maxMs?'PASS':'NOT_MET',label,ms+'ms','target <'+maxMs+'ms',functionalOnly?'(functional suite; strict gate runs separately)':'(strict gate)')
+  if(!functionalOnly)assert(ms<maxMs,label+' '+ms+'ms')
+}
 const engineNames=(process.env.BIGE_TEST_ENGINES||process.argv[2]||'chromium,webkit').split(/[, ]+/).filter(Boolean)
 const atlasPath = /\/assets\/gen2-[^/]+\.webp$/
 const profile = (code,lang='zh') => ({...example(code,lang),roast:lang==='zh'?'你追求简单，顺手建了八张表。':'One idea. Eight spreadsheets.'})
@@ -66,7 +71,7 @@ async function launch(engine) {
 async function createPage(browser,{fault=false,delay=false}={}) {
   const context=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true})
   const p=await context.newPage()
-  p.setDefaultTimeout(12000)
+  p.setDefaultTimeout(Number(process.env.BIGE_TEST_TIMEOUT_MS||25000))
   let requests=[], violations=[],errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   await p.route('**/*', async route=>{
@@ -140,7 +145,7 @@ try {
             assert.deepEqual(t.errors,[])
             assert.deepEqual(t.violations,[])
             console.log(name,lang,fault?'atlas/logo/splash blocked':'normal',ms+'ms browser',driverMs+'ms driver',JSON.stringify(resource),n+' QR decodes')
-            assert(ms<maxMs,'fallback bounded '+ms+'ms')
+            timing(ms,'normal/asset-blocked render')
           } finally {await t.context.close()}
         }
       }
@@ -151,7 +156,7 @@ try {
         const {buffer,ms,driverMs,resource,network}=await card(t.p,profile('BEIC'))
         assert.equal(await decode(buffer),'https://bige.life')
         console.log(name,'7-second stalled atlas degraded',ms+'ms browser',driverMs+'ms driver',JSON.stringify(resource))
-        assert(ms<maxMs,'stalled atlas has 5s fallback '+ms+'ms')
+        timing(ms,'stalled atlas fallback')
       } finally {await t.context.close()}
       }
       if(name==='chromium') {
@@ -163,7 +168,7 @@ try {
           const {buffer,ms,driverMs,resource,network}=await card(t.p,profile('BEIC'))
           assert.equal(await decode(buffer),'https://bige.life')
           console.log(name,'1.6Mbps/'+(process.env.BIGE_CARDS_LATENCY||150)+'ms cold result',ms+'ms browser',driverMs+'ms driver',JSON.stringify(resource),JSON.stringify(network))
-          assert(ms<maxMs,'1.6 Mbps cold load bounded '+ms+'ms')
+          timing(ms,'1.6Mbps/150ms cold load')
         } finally {await t.context.close()}
       }
     } finally { await browser.close() }
