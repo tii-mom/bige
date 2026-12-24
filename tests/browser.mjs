@@ -189,7 +189,10 @@ for (const engine of engines) {
     await btn('下一个').click()
     await p.locator('.caption').click()
     await p.locator('dialog a').click()
-    await p.locator('.poster img').waitFor()
+    try { await p.locator('.poster img').waitFor() } catch (error) {
+      console.error('Sample failure', p.url(), await p.locator('.poster').innerText().catch(()=>''), issues)
+      throw error
+    }
     assert.match(p.url(), /sample/)
     await p.goBack()
     await p.locator('.backup').click()

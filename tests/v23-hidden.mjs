@@ -60,6 +60,6 @@ for(const engine of engines){
    await p.goto(base+'/sample#'+fragment({...example('BEIA','zh'),d:50,j:50,r:50}));await p.locator('.poster').waitFor()
    assert.equal(await p.locator('.hidden-badge').count(),0)
    assert.deepEqual(requests,[])
-   console.log('PASS '+engine+' bilingual optional badges, math caveat, no OPEN numbers, unchanged URL and poster, no sample badge')
+   console.log('PASS '+engine+' bilingual optional badges, math caveat, no OPEN numbers, unchanged URL, default poster unchanged, explicit opt-in and cancel, no sample badge')
  }finally{await ctx.close();await browser.close()}
 }

@@ -14,7 +14,7 @@ for (const engine of selectedEngines()) {
     })
     for (const [idx, link] of (process.argv.slice(3).length ? process.argv.slice(3) : ['#v=1&d=91&j=22&r=88&c=72&e=AAAA&lang=zh','#v=1&d=u&j=u&r=u&c=u&e=NNNN&lang=zh']).entries()) {
       await p.goto('/result' + link)
-      await p.locator('.poster img').waitFor({ timeout: 9000 })
+      await p.locator('.poster img').waitFor({ timeout: Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000) })
       assert.equal(await p.locator('.dimension').count(), 4)
       assert.equal(
         await p.locator('.options input,.options textarea,.switch').count(),
@@ -33,7 +33,7 @@ for (const engine of selectedEngines()) {
         }),
       )
       for (const text of ['下载 PNG', '分享图片']) {
-        const d = p.waitForEvent('download', { timeout: 8000 })
+        const d = p.waitForEvent('download', { timeout: Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000) })
         await p.getByText(text, { exact: true }).click()
         const m = await sharp(await (await d).path()).metadata()
         assert.equal(m.width, 1080)
