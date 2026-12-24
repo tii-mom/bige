@@ -158,6 +158,22 @@ for(const engine of engines){
     assert(sampleCTA.y<chart.y)
     assert.equal(await p.locator('.preview-controls').count(),0)
     pass(engine+' sample conversion CTA ahead of chart')
+    // A failed shared atlas yields an explicit, saveable simplified version.
+    const atlasPattern='**/gen2-*.webp'
+    const blockAtlas=route=>route.abort()
+    await ctx.route(atlasPattern,blockAtlas)
+    await go('/result#'+fragment(score));await image()
+    await p.locator('.render-recovery').waitFor()
+    assert(await button('下载 PNG').isEnabled())
+    await ctx.unroute(atlasPattern,blockAtlas)
+    const old=await p.locator('.poster img').getAttribute('src')
+    await button('重试高清').click()
+    assert.equal(await p.locator('.poster img').getAttribute('src'),old)
+    assert(await button('下载 PNG').isEnabled())
+    await p.locator('.render-recovery').waitFor({state:'detached',timeout:25000})
+    await image()
+    assert.notEqual(await p.locator('.poster img').getAttribute('src'),old)
+    pass(engine+' simplified poster notice and high-quality retry preserves card')
     assert.deepEqual(bad,[])
     assert.deepEqual(errors,[])
   }finally{await ctx.close();await browser.close()}

@@ -282,6 +282,9 @@ function App() {
           {t('AI 公开协议', 'AI Protocol')} <Icon id="up" />
         </a>
         <a href={imp}>{t('导入结果', 'Import')}</a>
+        <a href={'/privacy' + (en ? '#en' : '#zh')}>
+          {t('隐私与使用说明', 'Privacy & use')}
+        </a>
       </footer>
       {notice && (
         <div className="toast" role="status">
@@ -750,13 +753,21 @@ function Result({
   const [ready, setReady] = useState<{ blob: Blob; url: string; id: string }>(),
     [failed, fail] = useState(false),
     [attempt, retry] = useState(0),
-    [sharing, setSharing] = useState(false)
+    [sharing, setSharing] = useState(false),
+    [updating, setUpdating] = useState(true),
+    [longWait, setLongWait] = useState(false),
+    [degraded, setDegraded] = useState(false)
+  const readyRef = useRef<{ blob: Blob; url: string; id: string } | undefined>(
+    undefined,
+  )
   const shareLock = useRef(false),
     mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
     return () => {
       mounted.current = false
+      if (readyRef.current) URL.revokeObjectURL(readyRef.current.url)
+      readyRef.current = undefined
     }
   }, [])
   const shownCaption = captionVisible ? caption : ''
@@ -772,39 +783,66 @@ function Result({
     name: '',
     line: shownCaption && !roast && !sample ? shownCaption : '',
   }
-  const id = JSON.stringify([publicProfile, opts, attempt])
+  const id = JSON.stringify([publicProfile, opts])
   const currentId = useRef(id)
   currentId.current = id
   useEffect(() => {
     let live = true,
-      url = ''
+      fallback = false
     const controller = new AbortController()
+    // A new privacy/language/content state must never display or download stale art.
+    // Retry of unchanged content preserves the usable earlier Blob until replacement.
+    if (readyRef.current?.id !== id) {
+      if (readyRef.current) URL.revokeObjectURL(readyRef.current.url)
+      readyRef.current = undefined
+      setReady(undefined)
+      setDegraded(false)
+    }
     fail(false)
-    setReady(undefined)
+    setUpdating(true)
+    setLongWait(false)
+    const waiting = window.setTimeout(() => {
+      if (live) setLongWait(true)
+    }, 8000)
     const timeout = window.setTimeout(() => {
       if (!live) return
       controller.abort()
       fail(true)
-    }, 9000)
-    render(publicProfile, { ...opts, signal: controller.signal })
+      setUpdating(false)
+    }, 18000)
+    render(publicProfile, {
+      ...opts,
+      signal: controller.signal,
+      onFallback: () => {
+        if (live && !controller.signal.aborted) fallback = true
+      },
+    })
       .then((blob) => {
-        if (live && !controller.signal.aborted) {
-          url = URL.createObjectURL(blob)
-          setReady({ blob, url, id })
+        if (live && !controller.signal.aborted && currentId.current === id) {
+          const replacement = { blob, url: URL.createObjectURL(blob), id }
+          const previous = readyRef.current
+          readyRef.current = replacement
+          setReady(replacement)
+          setDegraded(fallback)
+          if (previous) URL.revokeObjectURL(previous.url)
         }
       })
       .catch(() => {
         if (live && !controller.signal.aborted) fail(true)
       })
-      .finally(() => clearTimeout(timeout))
+      .finally(() => {
+        clearTimeout(timeout)
+        clearTimeout(waiting)
+        if (live) setUpdating(false)
+      })
     return () => {
       live = false
       controller.abort()
       clearTimeout(timeout)
-      if (url) URL.revokeObjectURL(url)
+      clearTimeout(waiting)
     }
-  }, [id])
-  const current = ready?.id === id && !failed ? ready : null
+  }, [id, attempt])
+  const current = ready?.id === id ? ready : null
   const fileName = 'BIGE-' + code + '.png'
   function toggleCaption() {
     if (shareLock.current) return
@@ -818,7 +856,7 @@ function Result({
         location.href,
       )
   }
-  function download(blob = current) {
+  function download(blob = readyRef.current) {
     if (!blob || blob.id !== currentId.current || !mounted.current) return
     const a = document.createElement('a')
     a.href = blob.url
@@ -828,10 +866,11 @@ function Result({
     a.remove()
   }
   async function share() {
-    if (!current || shareLock.current) return
+    const selected = readyRef.current
+    if (!selected || selected.id !== currentId.current || shareLock.current)
+      return
     shareLock.current = true
     setSharing(true)
-    const selected = current
     try {
       const files = [new File([selected.blob], fileName, { type: 'image/png' })]
       if (navigator.canShare?.({ files })) {
@@ -845,14 +884,14 @@ function Result({
       if (mounted.current) setSharing(false)
     }
     if (selected.id !== currentId.current || !mounted.current) return
-    download(selected)
+    download(readyRef.current)
     toast(
       t('无法直接分享，已改为下载', 'Sharing unavailable. Download started.'),
     )
   }
   return (
     <section className="result">
-      <div className="poster" aria-busy={!current && !failed}>
+      <div className="poster" aria-busy={updating}>
         {current ? (
           <img
             alt={shownCaption ? title + ' · ' + shownCaption : title}
@@ -863,12 +902,24 @@ function Result({
             {t('加载失败，点击重试', 'Load failed. Retry')}
           </button>
         ) : (
-          <span role="status">
-            {t(
-              '正在绘制，弱网时可能需要几秒…',
-              'Drawing your card. Slow networks may take a few seconds…',
+          <div className="poster-wait">
+            <span role="status">
+              {longWait
+                ? t(
+                    '仍在绘制，请稍等或重试。',
+                    'Still drawing. Wait a little longer or retry.',
+                  )
+                : t(
+                    '正在绘制，弱网时可能需要几秒…',
+                    'Drawing your card. Slow networks may take a few seconds…',
+                  )}
+            </span>
+            {longWait && (
+              <button className="link" onClick={() => retry((n) => n + 1)}>
+                {t('重新绘制', 'Retry drawing')}
+              </button>
             )}
-          </span>
+          </div>
         )}
       </div>
       <div className="options">
@@ -924,6 +975,34 @@ function Result({
               : t('分享图片', 'Share image')}
           </button>
         </div>
+        {current && (degraded || failed || updating) && (
+          <div className="render-recovery">
+            <p role="status">
+              {updating
+                ? t(
+                    '正在尝试高清版本，当前卡片仍可保存。',
+                    'Trying a higher-quality version. You can still save this card.',
+                  )
+                : failed
+                  ? t(
+                      '高清重试未成功，当前卡片仍可保存。',
+                      'High-quality retry did not finish. You can still save this card.',
+                    )
+                  : t(
+                      '部分素材未加载，已生成可保存的简版。',
+                      'Some artwork could not load. A simplified card is ready to save.',
+                    )}
+            </p>
+            <button
+              className="link"
+              type="button"
+              disabled={updating || sharing}
+              onClick={() => retry((n) => n + 1)}
+            >
+              {t('重试高清', 'Retry high quality')}
+            </button>
+          </div>
+        )}
         {!sample && caption && (
           <div className="captionCopy preview-controls">
             <strong>
