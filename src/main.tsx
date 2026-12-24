@@ -1,7 +1,7 @@
 import { PartnerPromotions } from './PartnerPromotions'
 import { Chart } from './Chart'
 import { Reading } from './Reading.tsx'
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useId } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   roles,
@@ -13,7 +13,13 @@ import {
   type Profile,
   type Lang,
 } from './model.ts'
-import { parse, fragment } from './parse.ts'
+import {
+  parse,
+  fragment,
+  parseInput,
+  parseResultLocation,
+  publicLegacyLine,
+} from './parse.ts'
 import { origin, render } from './cards.ts'
 import prompts from './prompts.json'
 import './style.css'
@@ -55,43 +61,89 @@ const protocolOrigin =
     ? 'https://protocol-v1.bige-life.pages.dev'
     : origin
 const path = location.pathname.replace(/\/$/, '')
+// The visible URL holds only canonical scores, never free-text reflections.
+function scoreOnly(p: Profile): Profile {
+  const { who, think, gift, twist, grow, roast, line, ...scores } = p
+  return scores
+}
+function hasText(p: Profile) {
+  return Boolean(
+    p.who || p.think || p.gift || p.twist || p.grow || p.roast || p.line,
+  )
+}
+function historyLang(): Lang | undefined {
+  const value = history.state?.uiLang
+  return value === 'zh' || value === 'en' ? value : undefined
+}
+function canonicalResult(p: Profile, pathname: string, uiLang?: Lang) {
+  return {
+    state: {
+      ...(hasText(p) ? { reflection: fragment(p) } : {}),
+      ...(uiLang ? { uiLang } : {}),
+    },
+    url: pathname + '#' + fragment(scoreOnly(p)),
+  }
+}
 function read() {
+  const hash = location.hash,
+    search = location.search
+  const saved = history.state?.reflection
+  const savedVisibility = history.state?.captionVisible
+  const uiLang = historyLang()
+  // Even malformed sensitive input must be removed from the address bar.
+  const hasSensitive =
+    /(?:^|[&#])(?:who|think|gift|twist|grow|roast|line)=/i.test(hash)
+  if (hasSensitive) history.replaceState(null, '', location.pathname)
   try {
-    if (
-      location.search &&
-      !/^\?utm_source=(chatgpt\.com|gemini\.google\.com|claude\.ai)$/.test(
-        location.search,
-      )
+    const parsed = parseResultLocation(hash, search)
+    let data = parsed,
+      restored = false
+    if (!hasText(parsed) && typeof saved === 'string') {
+      try {
+        const candidate = parse(saved)
+        if (fragment(scoreOnly(candidate)) === fragment(scoreOnly(parsed))) {
+          data = candidate
+          restored = true
+        }
+      } catch {
+        /* A stale/malformed local state cannot override a valid URL. */
+      }
+    }
+    if (path === '/sample') {
+      data = scoreOnly(data)
+      restored = false
+    }
+    const clean = canonicalResult(data, location.pathname, uiLang)
+    history.replaceState(
+      {
+        ...clean.state,
+        ...(restored && typeof savedVisibility === 'boolean'
+          ? { captionVisible: savedVisibility }
+          : {}),
+      },
+      '',
+      clean.url,
     )
-      throw Error('fields')
-    const raw = location.hash.slice(1)
-    if (/(?:^|&)(who|think|gift|twist|grow|roast)=/.test(raw)) {
-      history.replaceState(null, '', location.pathname)
-      const data = parse(raw)
-      const { who, think, gift, twist, grow, roast, ...scores } = data
-      history.replaceState(
-        { reflection: fragment(data) },
-        '',
-        location.pathname + '#' + fragment(scores),
-      )
-      return data
-    }
-    const saved = history.state?.reflection
-    if (typeof saved === 'string') {
-      const { who, think, gift, twist, grow, roast, ...scores } = parse(saved)
-      if (raw === fragment(scores)) return parse(saved)
-    }
-    return parse(raw)
+    return data
   } catch (e) {
+    // Do not preserve an invalid original, including unfamiliar query fields.
+    history.replaceState(null, '', location.pathname)
     return (e as Error).message
   }
 }
 const initial = ['/result', '/sample'].includes(path) ? read() : null
 function App() {
   const [lang, setLang] = useState<Lang>(
-    (typeof initial === 'object' && initial?.lang) ||
+    historyLang() ||
+      (typeof initial === 'object' && initial?.lang) ||
       (location.search === '?lang=en' ? 'en' : 'zh'),
   )
+  const [result, setResult] = useState(initial)
+  const [cleared, setCleared] = useState(false)
+  function chooseLang(next: Lang) {
+    setLang(next)
+    history.replaceState({ ...history.state, uiLang: next }, '', location.href)
+  }
   const en = lang === 'en',
     t = (a: string, b: string) => (en ? b : a)
   const home = en ? '/?lang=en' : '/',
@@ -99,17 +151,38 @@ function App() {
   const [notice, setNotice] = useState(''),
     [manual, setManual] = useState(''),
     timer = useRef(0)
+  const manualFocus = useRef<HTMLElement | null>(null)
+  const copyVersion = useRef(0)
+  function cancelCopy() {
+    copyVersion.current++
+    setManual('')
+    setNotice('')
+    clearTimeout(timer.current)
+  }
+  function clearResult() {
+    cancelCopy()
+    history.replaceState(null, '', location.pathname)
+    setResult(null)
+    setCleared(true)
+  }
   function toast(s: string) {
     setNotice(s)
     clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setNotice(''), 3800)
   }
-  async function copy(s: string, msg = t('已复制', 'Copied')) {
+  async function copy(
+    s: string,
+    msg = t('已复制', 'Copied'),
+    trigger?: HTMLElement,
+  ) {
+    const version = ++copyVersion.current
+    manualFocus.current =
+      trigger || (document.activeElement as HTMLElement | null)
     try {
       await navigator.clipboard.writeText(s)
-      toast(msg)
+      if (version === copyVersion.current) toast(msg)
     } catch {
-      setManual(s)
+      if (version === copyVersion.current) setManual(s)
     }
   }
   useEffect(() => {
@@ -121,10 +194,11 @@ function App() {
   }, [lang])
   useEffect(() => {
     const refresh = () => location.reload()
-    if (initial) window.addEventListener('hashchange', refresh)
+    if (['/result', '/sample'].includes(path))
+      window.addEventListener('hashchange', refresh)
     return () => window.removeEventListener('hashchange', refresh)
   }, [])
-  const props = { lang, t, en, home, imp, copy, toast }
+  const props = { lang, t, en, home, imp, copy, toast, cancelCopy }
   return (
     <>
       <header>
@@ -140,26 +214,43 @@ function App() {
           <i />
           <span>
             <Icon id="globe" />
-            <button aria-pressed={!en} onClick={() => setLang('zh')}>
+            <button aria-pressed={!en} onClick={() => chooseLang('zh')}>
               中
             </button>{' '}
             /{' '}
-            <button aria-pressed={en} onClick={() => setLang('en')}>
+            <button aria-pressed={en} onClick={() => chooseLang('en')}>
               EN
             </button>
           </span>
         </nav>
       </header>
       <main>
-        {path === '' ? (
+        {cleared ? (
+          <section className="document">
+            <h1>{t('本条结果已清除', 'This result was cleared')}</h1>
+            <p role="status">
+              {t(
+                '当前浏览记录已移除本条结果。已保存或发送的内容无法撤回。',
+                'This browser entry no longer contains the result. Previously saved or sent copies cannot be recalled.',
+              )}
+            </p>
+            <a className="primary" href={home}>
+              {t('重新生成', 'Start again')}
+            </a>
+          </section>
+        ) : path === '' ? (
           <Home {...props} />
         ) : path === '/play' ? (
           <Home {...props} />
         ) : path === '/import' ? (
           <Import {...props} />
-        ) : initial && typeof initial === 'object' ? (
+        ) : result && typeof result === 'object' ? (
           <>
-            <Result {...props} profile={{ ...initial, lang }} />
+            <Result
+              {...props}
+              profile={{ ...result, lang }}
+              clearResult={clearResult}
+            />
             {path === '/result' && (
               <PartnerPromotions placement="result" lang={lang} />
             )}
@@ -168,7 +259,7 @@ function App() {
           <section className="document">
             <b>BIGE / V1</b>
             <h1>{t('无法打开这面镜像', 'Cannot open this mirror')}</h1>
-            <p>{reason(String(initial), t)}</p>
+            <p>{reason(String(result), t)}</p>
             <a className="primary" href={imp}>
               {t('改用 JSON 导入', 'Import JSON')}
             </a>
@@ -191,9 +282,19 @@ function App() {
         </div>
       )}
       {manual && (
-        <Modal close={() => setManual('')}>
-          <h2>{t('请手动复制', 'Copy manually')}</h2>
+        <Modal
+          title={t('请手动复制', 'Copy manually')}
+          close={() => setManual('')}
+          returnFocus={manualFocus.current}
+        >
+          <p>
+            {t(
+              '长按选中并复制以下内容。',
+              'Select and copy the content below.',
+            )}
+          </p>
           <textarea
+            aria-label={t('要复制的内容', 'Content to copy')}
             readOnly
             value={manual}
             ref={(el) => {
@@ -212,26 +313,73 @@ type Props = {
   t: (a: string, b: string) => string
   home: string
   imp: string
-  copy: (s: string, msg?: string) => Promise<void>
+  copy: (s: string, msg?: string, trigger?: HTMLElement) => Promise<void>
   toast: (s: string) => void
+  cancelCopy: () => void
 }
 function Modal({
   close,
+  title,
   children,
+  returnFocus,
+  hiddenTitle = false,
 }: {
   close: () => void
+  title: string
   children: React.ReactNode
+  returnFocus?: HTMLElement | null
+  hiddenTitle?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  const previous = useRef(
+    returnFocus || (document.activeElement as HTMLElement | null),
+  )
   useEffect(() => {
-    ref.current?.showModal()
+    const dialog = ref.current
+    dialog?.showModal()
+    return () => {
+      if (dialog?.open) dialog.close()
+      if (previous.current?.isConnected)
+        previous.current.focus({ preventScroll: true })
+    }
   }, [])
   return (
     <dialog
       ref={ref}
-      onCancel={close}
+      aria-labelledby={titleId}
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
       onClick={(e) => {
         if (e.target === ref.current) close()
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Tab') return
+        const list = Array.from(
+          ref.current?.querySelectorAll<HTMLElement>(
+            'a[href],button:not(:disabled),textarea:not(:disabled),input:not(:disabled),[tabindex="0"]',
+          ) || [],
+        ).filter((el) => el.getClientRects().length > 0)
+        if (!list.length) return
+        const first = list[0],
+          last = list[list.length - 1]
+        if (
+          e.shiftKey &&
+          (document.activeElement === first ||
+            !ref.current?.contains(document.activeElement))
+        ) {
+          e.preventDefault()
+          last.focus()
+        } else if (
+          !e.shiftKey &&
+          (document.activeElement === last ||
+            !ref.current?.contains(document.activeElement))
+        ) {
+          e.preventDefault()
+          first.focus()
+        }
       }}
     >
       <div>
@@ -242,6 +390,9 @@ function Modal({
         >
           <Icon id="close" />
         </button>
+        <h2 id={titleId} className={hiddenTitle ? 'sr-only' : 'modal-title'}>
+          {title}
+        </h2>
         {children}
       </div>
     </dialog>
@@ -258,15 +409,24 @@ function useVectorFallback(event: React.SyntheticEvent<HTMLImageElement>) {
 function Home({ lang, en, t, copy, imp }: Props) {
   const [i, set] = useState(3),
     [chosen, choose] = useState('')
+  const detailFocus = useRef<HTMLElement | null>(null)
+  function openDetail(code: string, trigger: HTMLElement) {
+    detailFocus.current = trigger
+    choose(code)
+  }
   const code = codes[i],
     name = (c: string) => roles[c][en ? 3 : 1],
     title = (c: string) => roles[c][en ? 2 : 0],
     line = (c: string) => roles[c][en ? 5 : 4]
   const sample = (c: string) => '/sample#' + fragment(example(c, lang))
-  const start = () =>
+  const start = (trigger: HTMLElement) =>
     copy(
-      protocolOrigin + '/ai/roast-me',
-      t('已复制链接，直接发给你的 AI', 'Link copied. Send it to your AI.'),
+      protocolOrigin + (en ? '/ai/roast-me-en' : '/ai/roast-me'),
+      t(
+        '已复制链接，发给常聊的 AI，打开它返回的结果',
+        'Link copied. Send it to your AI, then open its result.',
+      ),
+      trigger,
     )
   return (
     <>
@@ -297,13 +457,24 @@ function Home({ lang, en, t, copy, imp }: Props) {
             )}
           </p>
           <div className="actions">
-            <button className="primary" onClick={start}>
+            <button className="primary" onClick={(e) => start(e.currentTarget)}>
               <Icon id="copy" />
               {t('让 AI 骂醒我', 'Let my AI roast me')}
             </button>
           </div>
+          <ol
+            className="quick-steps"
+            aria-label={t('如何生成', 'How to make a card')}
+          >
+            <li>{t('复制链接', 'Copy link')}</li>
+            <li>{t('发给常聊的 AI', 'Send to your AI')}</li>
+            <li>{t('打开结果并分享', 'Open and share')}</li>
+          </ol>
           <a className="backup" href={imp}>
-            {t('导入 JSON', 'AI can’t read the link?')}
+            {t(
+              'AI 读不了？完整指令 / 导入',
+              'AI can’t read the link? Instructions / Import',
+            )}
             <Icon id="up" />
           </a>
         </div>
@@ -326,7 +497,7 @@ function Home({ lang, en, t, copy, imp }: Props) {
             </button>
             <button
               className="caption"
-              onClick={() => choose(code)}
+              onClick={(e) => openDetail(code, e.currentTarget)}
               aria-live="polite"
             >
               {name(code)} <small>{code}</small>
@@ -355,8 +526,8 @@ function Home({ lang, en, t, copy, imp }: Props) {
           {['BEDA', 'SVDA', 'SEDC'].map((c) => (
             <a key={c} style={{ background: roles[c][6] }} href={sample(c)}>
               <div>
-                <img width="66" alt="BIGE" src="/gen2/logo.svg" /> / AI PERSONALITY{' '}
-                <small>{t('示例', 'Sample')}</small>
+                <img width="66" alt="BIGE" src="/gen2/logo.svg" /> / AI
+                PERSONALITY <small>{t('示例', 'Sample')}</small>
               </div>
               <img
                 onError={useVectorFallback}
@@ -379,7 +550,7 @@ function Home({ lang, en, t, copy, imp }: Props) {
         </h2>
         <div className="gallery">
           {codes.map((c) => (
-            <button key={c} onClick={() => choose(c)}>
+            <button key={c} onClick={(e) => openDetail(c, e.currentTarget)}>
               <img
                 onError={useVectorFallback}
                 loading="lazy"
@@ -395,7 +566,12 @@ function Home({ lang, en, t, copy, imp }: Props) {
         </div>
       </section>
       {chosen && (
-        <Modal close={() => choose('')}>
+        <Modal
+          title={name(chosen)}
+          hiddenTitle
+          returnFocus={detailFocus.current}
+          close={() => choose('')}
+        >
           <div className="detail">
             <img
               onError={useVectorFallback}
@@ -468,45 +644,41 @@ function Import(props: Props) {
 
   const [raw, set] = useState(''),
     [error, show] = useState('')
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   function submit() {
     try {
-      const p = parse(raw, true)
-      if (p.who || p.roast) {
-        set('')
-        const { who, think, gift, twist, grow, roast, ...scores } = p
-        history.pushState(
-          { reflection: fragment(p) },
-          '',
-          '/result#' + fragment(scores),
-        )
-        location.reload()
-        return
-      }
-      location.assign('/result#' + fragment(p))
+      const p = parseInput(raw, protocolOrigin)
+      set('')
+      const clean = canonicalResult(p, '/result', lang)
+      history.pushState(clean.state, '', clean.url)
+      location.reload()
     } catch (e) {
       show((e as Error).message)
+      inputRef.current?.focus()
     }
   }
 
   return (
     <section className="document">
-      <b>BIGE / JSON</b>
+      <b>BIGE / IMPORT</b>
       <h1>{t('导入 AI 结果', 'Import AI result')}</h1>
       <p>
         {t(
-          '把完整指令发给你的 AI，再将它返回的 JSON 粘贴到下方。请勿粘贴私聊或个人资料。',
-          'Send the instructions to your AI, then paste only its JSON here. No private chats or personal details.',
+          '把完整指令发给常聊的 AI，再粘贴它返回的 BIGE 结果链接、参数或 JSON。请勿粘贴私聊或个人资料。',
+          'Send the full instructions to your AI, then paste its BIGE result link, parameters or JSON. No private chats or personal details.',
         )}
       </p>
       <button
         className="link"
-        onClick={() =>
+        onClick={(e) =>
           copy(
             prompts[lang].replaceAll(origin, protocolOrigin) +
               t(
                 '\n这次请只输出 JSON。',
                 '\nFor this request return JSON only.',
               ),
+            undefined,
+            e.currentTarget,
           )
         }
       >
@@ -514,17 +686,27 @@ function Import(props: Props) {
         {t('复制完整分析指令', 'Copy full instructions')}
       </button>
       <textarea
-        aria-label="JSON"
+        ref={inputRef}
+        aria-label={t('BIGE 结果链接或 JSON', 'BIGE result link or JSON')}
         autoComplete="off"
         spellCheck={false}
-        placeholder={'{ "v": 1, "d": … }'}
+        placeholder={t(
+          'https://bige.life/result#… 或 { "v": 1, … }',
+          'https://bige.life/result#… or { "v": 1, … }',
+        )}
+        aria-invalid={!!error}
+        aria-describedby={error ? 'import-error' : undefined}
         value={raw}
         onChange={(e) => {
           set(e.target.value)
           show('')
         }}
       />
-      {error && <p role="alert">{reason(error, t)}</p>}
+      {error && (
+        <p id="import-error" role="alert">
+          {reason(error, t)}
+        </p>
+      )}
       <button className="primary" onClick={submit}>
         {t('生成人格卡片', 'Create card')} <Icon id="right" />
       </button>
@@ -537,85 +719,149 @@ function Result({
   t,
   toast,
   copy,
+  cancelCopy,
   home,
-}: Props & { profile: Profile }) {
+  clearResult,
+}: Props & { profile: Profile; clearResult: () => void }) {
   const code = classify(p),
     role = roles[code],
-    title = role[en ? 3 : 1]
-  const tall = false,
-    showLine = true,
-    showAxes = true,
-    publicName = '',
-    line = p.line ?? (path === '/sample' ? role[en ? 5 : 4] : ''),
-    bad = false
+    title = role[en ? 3 : 1],
+    sample = path === '/sample',
+    roast = p.e !== 'NNNN' && p.roast && p.roast !== 'u' ? p.roast : '',
+    legacyLine = publicLegacyLine(p),
+    caption =
+      sample && codes.includes(code) ? role[en ? 5 : 4] : roast || legacyLine
+  const [captionVisible, setCaptionVisible] = useState(() =>
+    sample
+      ? true
+      : typeof history.state?.captionVisible === 'boolean'
+        ? history.state.captionVisible
+        : Boolean(roast),
+  )
+  const [confirmClear, setConfirmClear] = useState(false)
+  const clearFocus = useRef<HTMLElement | null>(null)
   const [ready, setReady] = useState<{ blob: Blob; url: string; id: string }>(),
     [failed, fail] = useState(false),
-    [attempt, retry] = useState(0)
-  const opts = { tall, showLine, showAxes, name: publicName, line }
-  const id = JSON.stringify([p, opts, attempt])
+    [attempt, retry] = useState(0),
+    [sharing, setSharing] = useState(false)
+  const shareLock = useRef(false),
+    mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+  const shownCaption = captionVisible ? caption : ''
+  // Only public, currently visible content enters the renderer. Never pass private notes.
+  const publicProfile: Profile = {
+    ...scoreOnly(p),
+    ...((roast || sample) && shownCaption ? { roast: shownCaption } : {}),
+  }
+  const opts = {
+    tall: false,
+    showLine: Boolean(shownCaption && !roast && !sample),
+    showAxes: true,
+    name: '',
+    line: shownCaption && !roast && !sample ? shownCaption : '',
+  }
+  const id = JSON.stringify([publicProfile, opts, attempt])
+  const currentId = useRef(id)
+  currentId.current = id
   useEffect(() => {
     let live = true,
       url = ''
+    const controller = new AbortController()
     fail(false)
-    if (!bad)
-      render(
-        path === '/sample' ? { ...p, roast: codes.includes(code) ? role[en ? 5 : 4] : undefined } : p,
-        opts,
-      )
-        .then((blob) => {
-          if (live) {
-            url = URL.createObjectURL(blob)
-            setReady({ blob, url, id })
-          }
-        })
-        .catch(() => {
-          if (live) fail(true)
-        })
+    setReady(undefined)
+    const timeout = window.setTimeout(() => {
+      if (!live) return
+      controller.abort()
+      fail(true)
+    }, 9000)
+    render(publicProfile, { ...opts, signal: controller.signal })
+      .then((blob) => {
+        if (live && !controller.signal.aborted) {
+          url = URL.createObjectURL(blob)
+          setReady({ blob, url, id })
+        }
+      })
+      .catch(() => {
+        if (live && !controller.signal.aborted) fail(true)
+      })
+      .finally(() => clearTimeout(timeout))
     return () => {
       live = false
+      controller.abort()
+      clearTimeout(timeout)
       if (url) URL.revokeObjectURL(url)
     }
   }, [id])
-  const current = ready?.id === id ? ready : null,
-    fileName = 'BIGE-' + code + (tall ? '-story' : '') + '.png'
-  function download() {
-    if (!current) return
+  const current = ready?.id === id && !failed ? ready : null
+  const fileName = 'BIGE-' + code + '.png'
+  function toggleCaption() {
+    if (shareLock.current) return
+    cancelCopy()
+    const visible = !captionVisible
+    setCaptionVisible(visible)
+    if (!sample)
+      history.replaceState(
+        { ...history.state, captionVisible: visible },
+        '',
+        location.href,
+      )
+  }
+  function download(blob = current) {
+    if (!blob || blob.id !== currentId.current || !mounted.current) return
     const a = document.createElement('a')
-    a.href = current.url
+    a.href = blob.url
     a.download = fileName
     document.body.append(a)
     a.click()
     a.remove()
   }
   async function share() {
-    if (!current) return
+    if (!current || shareLock.current) return
+    shareLock.current = true
+    setSharing(true)
+    const selected = current
     try {
-      const files = [new File([current.blob], fileName, { type: 'image/png' })]
+      const files = [new File([selected.blob], fileName, { type: 'image/png' })]
       if (navigator.canShare?.({ files })) {
         await navigator.share({ files })
         return
       }
     } catch (e) {
       if ((e as Error).name === 'AbortError') return
+    } finally {
+      shareLock.current = false
+      if (mounted.current) setSharing(false)
     }
-    download()
+    if (selected.id !== currentId.current || !mounted.current) return
+    download(selected)
     toast(
       t('无法直接分享，已改为下载', 'Sharing unavailable. Download started.'),
     )
   }
   return (
     <section className="result">
-      <div className={'poster' + (tall ? ' tall' : '')}>
+      <div className="poster" aria-busy={!current && !failed}>
         {current ? (
-          <img alt={title} src={current.url} />
+          <img
+            alt={shownCaption ? title + ' · ' + shownCaption : title}
+            src={current.url}
+          />
         ) : failed ? (
           <button onClick={() => retry(attempt + 1)}>
             {t('加载失败，点击重试', 'Load failed. Retry')}
           </button>
-        ) : bad ? (
-          t('请检查公开文字', 'Check public text')
         ) : (
-          t('正在绘制…', 'Drawing…')
+          <span role="status">
+            {t(
+              '正在绘制，弱网时可能需要几秒…',
+              'Drawing your card. Slow networks may take a few seconds…',
+            )}
+          </span>
         )}
       </div>
       <div className="options">
@@ -651,33 +897,65 @@ function Result({
                   .join(' · ')}
         </p>
         <div className="buttons">
-          <button className="primary" disabled={!current} onClick={download}>
+          <button
+            className="primary"
+            disabled={!current || sharing}
+            onClick={() => download()}
+          >
             <Icon id="download" />
             {t('下载 PNG', 'Download PNG')}
           </button>
-          <button className="outline" disabled={!current} onClick={share}>
+          <button
+            className="outline"
+            disabled={!current || sharing}
+            onClick={share}
+            aria-busy={sharing}
+          >
             <Icon id="share" />
-            {t('分享图片', 'Share image')}
+            {sharing
+              ? t('正在分享…', 'Sharing…')
+              : t('分享图片', 'Share image')}
           </button>
         </div>
-        {p.roast && p.roast !== 'u' && (
-          <div className="captionCopy">
+        {!sample && caption && (
+          <div className="captionCopy preview-controls">
+            <strong>
+              {roast
+                ? t('公开吐槽预览', 'Public roast preview')
+                : t(
+                    '旧版文案（默认隐藏）',
+                    'Legacy caption (hidden by default)',
+                  )}
+            </strong>
+            <p className="caption-preview">{caption}</p>
             <button
               className="link"
-              onClick={() =>
+              type="button"
+              disabled={sharing}
+              aria-pressed={captionVisible}
+              onClick={toggleCaption}
+            >
+              {captionVisible
+                ? t('从海报和发帖文案隐藏', 'Hide from poster and post')
+                : t('显示在海报和发帖文案', 'Show on poster and post')}
+            </button>
+            <button
+              className="link"
+              disabled={!current || sharing}
+              onClick={(e) =>
                 copy(
                   t(
                     '我以为它在陪我成长，原来它在攒证据。',
                     'I asked my AI for the truth.',
                   ) +
-                    '\n' +
-                    p.roast +
+                    (shownCaption ? '\n' + shownCaption : '') +
                     '\n\n#BIGE ' +
                     origin,
                   t(
-                    '已复制发帖文案，不含五项短评',
-                    'Post copied, without private notes',
+                    '已复制公开文案，不含五项短评',
+                    'Public post copied, without private notes',
                   ),
+                  e.currentTarget,
                 )
               }
             >
@@ -686,18 +964,71 @@ function Result({
             </button>
             <small>
               {t(
-                '海报只公开这句吐槽和角色。发图前请检查内容，别转发原链接。',
-                'Check the public caption and character before posting. Keep the original link private.',
+                '分享前检查当前海报和公开文案。切换隐藏会更新海报及复制内容；已复制或分享的旧内容不会自动撤回。请勿转发原始链接。',
+                'Review the current poster and public text before sharing. Hiding updates the card and copied text; earlier copies or shares cannot be recalled. Keep the original link private.',
               )}
             </small>
           </div>
         )}
-        <Chart p={p} />
-        {path !== '/sample' && <Reading p={p} />}
-        {path === '/sample' && (
-          <a className="link" href={home}>
-            {t('让 AI 骂醒我', 'Make my own')} <Icon id="right" />
+        {sample && (
+          <a className="primary result-continue" href={home}>
+            {t('生成我的卡片', 'Make my own card')} <Icon id="right" />
           </a>
+        )}
+        <Chart p={p} />
+        {!sample && (
+          <>
+            <Reading p={p} />
+            <div className="result-next">
+              <a className="primary" href={home}>
+                {t('再生成一张', 'Make another card')} <Icon id="right" />
+              </a>
+              <button
+                className="link"
+                type="button"
+                disabled={sharing}
+                onClick={(e) => {
+                  clearFocus.current = e.currentTarget
+                  setConfirmClear(true)
+                }}
+              >
+                {t('清除本条结果', 'Clear this result')}
+              </button>
+            </div>
+            {confirmClear && (
+              <Modal
+                title={t('清除本条结果？', 'Clear this result?')}
+                close={() => setConfirmClear(false)}
+                returnFocus={clearFocus.current}
+              >
+                <p>
+                  {t(
+                    '将移除当前浏览记录中的结果和短评，并清空当前海报与复制预览。已保存、复制或转发的其他内容无法撤回。',
+                    'This removes the result and notes from the current browser entry and clears the poster and copy preview. Previously saved, copied or sent content cannot be recalled.',
+                  )}
+                </p>
+                <div className="clear-actions">
+                  <button
+                    className="outline"
+                    type="button"
+                    onClick={() => setConfirmClear(false)}
+                  >
+                    {t('取消', 'Cancel')}
+                  </button>
+                  <button
+                    className="primary"
+                    type="button"
+                    onClick={() => {
+                      setConfirmClear(false)
+                      clearResult()
+                    }}
+                  >
+                    {t('确认清除', 'Confirm clear')}
+                  </button>
+                </div>
+              </Modal>
+            )}
+          </>
         )}
       </div>
     </section>
