@@ -18,7 +18,7 @@ type Promotion = {
 export const promotions: readonly Promotion[] = [
   {
     id: '3API',
-    enabled: true,
+    enabled: false,
     placements: { home: true, result: true },
     logo: '/projects/3api.svg',
     title: { zh: '给灵感接上一台引擎', en: 'Power your ideas with AI' },
@@ -36,7 +36,7 @@ export const promotions: readonly Promotion[] = [
   },
   {
     id: 'A9',
-    enabled: true,
+    enabled: false,
     placements: { home: true, result: true },
     logo: '/projects/a9.svg',
     title: {

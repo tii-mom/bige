@@ -103,7 +103,7 @@ export async function render(p: Profile, opts: Options) {
   const punch = roast || (opts.showLine ? opts.line : '')
   const rows: string[] = []
   const chars = [...punch]
-  const limit = roast ? 12 : 21
+  const limit = roast ? (en ? 19 : 13) : 21
   while (chars.length) {
     let cut = Math.ceil(chars.length / Math.ceil(chars.length / limit))
     for (
@@ -131,10 +131,10 @@ export async function render(p: Profile, opts: Options) {
     draw()
     ctx.restore()
   }
-  const step = roast ? Math.min(128, 318 / rows.length) : 55
+  const step = roast ? Math.min(148, 344 / rows.length) : 55
   const band =
     bottom -
-    (roast ? Math.max(300, step * rows.length + 62) : 235 + step * rows.length)
+    (roast ? Math.max(318, step * rows.length + 62) : 235 + step * rows.length)
   const colors = [acid, '#32f6de', '#ff70b5', '#ffec41']
   const bg =
     colors[
@@ -226,39 +226,32 @@ export async function render(p: Profile, opts: Options) {
   if (roast) {
     tilted(52, band - 25, -0.065, () => {
       font(48, 900)
-      const tag = Math.min(640, ctx.measureText(name).width + 60)
+      const tag = Math.min(508, ctx.measureText(name).width + 60)
       rect(ink, 6, -62, tag, 87)
       rect(aqua, 0, -70, tag, 87)
       ctx.fillStyle = ink
       text(name, 25, -7, 48, 900, 'left', tag - 50)
     })
-    ctx.fillStyle = 'white'
-    text(
-      sample
-        ? en
-          ? 'SAMPLE'
-          : '创作示例'
-        : code === 'OPEN'
-          ? en
-            ? 'LIMITED'
-            : '仅限本次观察'
-          : en
-            ? 'MY AI SAID'
-            : '我的 AI 说',
-      1015,
-      band - 8,
-      32,
-      800,
-      'right',
-      300,
-    )
+    const label = sample
+      ? en ? 'AI ROAST / DEMO' : 'AI 毒舌示例'
+      : code === 'OPEN' || p.e.includes('L')
+        ? en ? 'MY AI / LIMITED' : '我的 AI · 有限观察'
+        : en ? 'MY AI SAID' : '我的 AI 原话'
+    tilted(1024, band - 42, -0.064, () => {
+      font(43, 950)
+      const w = Math.min(430, ctx.measureText(label).width + 54)
+      rect(ink, -w + 8, -48, w, 76)
+      rect(pink, -w, -56, w, 76)
+      ctx.fillStyle = ink
+      text(label, -w / 2, -2, 43, 950, 'center', w - 36)
+    })
     tilted(540, band + (bottom - band) / 2, -0.045, () => {
       rows.forEach((row, i) => {
         const last = i === rows.length - 1
         const y = (i - (rows.length - 1) / 2) * step
         if (last) rect(acid, -497, y - step * 0.48, 994, step * 0.97)
         ctx.fillStyle = last ? ink : 'white'
-        text(row, 0, y + step * 0.29, step * 0.83, 950, 'center', 950)
+        text(row, 0, y + step * 0.29, step * (last ? 0.88 : 0.77), 950, 'center', 950)
       })
     })
   } else {

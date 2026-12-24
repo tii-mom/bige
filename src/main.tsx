@@ -255,24 +255,13 @@ function useVectorFallback(event: React.SyntheticEvent<HTMLImageElement>) {
       .replace('.png', '.svg')
 }
 // Editorial samples only. These never supply text to a user result.
-const sampleQuotes: Record<string, string[]> = {
-  BEDA: [
-    '你连遗言都得改八版，死神先熬死了。',
-    'Eight drafts of your last words. Death died waiting.',
-  ],
-  SVDA: ['人家回了个嗯，你在脑子里连席都吃完了。', 'One OK. A whole divorce.'],
-  SEDC: [
-    '你查了八篇论文，终于证明自己没空干正事。',
-    'You cited eight papers to prove you were too busy to work.',
-  ],
-}
 function Home({ lang, en, t, copy, imp }: Props) {
   const [i, set] = useState(3),
     [chosen, choose] = useState('')
   const code = codes[i],
     name = (c: string) => roles[c][en ? 3 : 1],
     title = (c: string) => roles[c][en ? 2 : 0],
-    line = (c: string) => sampleQuotes[c]?.[+en] ?? roles[c][en ? 5 : 4]
+    line = (c: string) => roles[c][en ? 5 : 4]
   const sample = (c: string) => '/sample#' + fragment(example(c, lang))
   const start = () =>
     copy(
@@ -570,7 +559,7 @@ function Result({
     fail(false)
     if (!bad)
       render(
-        path === '/sample' ? { ...p, roast: sampleQuotes[code]?.[+en] } : p,
+        path === '/sample' ? { ...p, roast: codes.includes(code) ? role[en ? 5 : 4] : undefined } : p,
         opts,
       )
         .then((blob) => {
