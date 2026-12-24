@@ -422,11 +422,11 @@ export async function render(p: Profile, opts: Options) {
       const percent = math.percent.toFixed(badge.id === 'schrodinger' ? 4 : 5)
       rect('#ba99ff', 54, bottom + 215, 7, 44)
       ctx.fillStyle = '#e7e2f0'
-      text(badge.label + ' · ≈ ' + percent + '%', 78, bottom + 248, 34, 800, 'left', brandWidth - 24)
+      text(badge.label, 78, bottom + 248, 35, 800, 'left', brandWidth - 24)
       ctx.fillStyle = '#e7e2f0'
       text(
-        en ? 'Math score combos · not a population rate' : '数学分数组合 · 非真实人群比例',
-        54, bottom + 294, 31, 650, 'left', brandWidth,
+        '≈' + percent + '% ' + (en ? 'BIGE score combos, not population %' : 'BIGE评分组合，非人口占比'),
+        54, bottom + 294, 33, 700, 'left', brandWidth,
       )
     }
   }

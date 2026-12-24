@@ -24,8 +24,9 @@ window.renderCandidate = async ({profile, showBadge, sample}) => {
   try {
     const blob=await render(profile,{tall:false,showLine:false,showAxes:true,name:'',line:'',
       ...(showBadge===undefined?{}:{showSpecialBadge:showBadge})})
-    const data=await new Promise((resolve,reject)=>{const r=new FileReader(); r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})
-    return {png:data.split(',')[1],texts}
+    const href=URL.createObjectURL(blob), a=document.createElement('a')
+    a.href=href;a.download='synthetic-badge.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),5000)
+    return texts
   } finally {
     proto.fillText=original
     if(sample) history.replaceState(null,'',old)
@@ -64,7 +65,8 @@ function fixture(lang,id){
   return {v:1,lang,e:'AAAA',d:scores[0],j:scores[1],r:scores[2],c:scores[3],
     roast:lang==='zh'?'你追求简单，顺手建了八张表。':'One idea. Eight spreadsheets.'}
 }
-const caveat=lang=>lang==='zh'?'数学分数组合 · 非真实人群比例':'Math score combos · not a population rate'
+const caveat=lang=>lang==='zh'?'BIGE评分组合，非人口占比':'BIGE score combos, not population %'
+const hasCaveat=(texts,lang)=>texts.some(t=>t.includes(caveat(lang)))
 async function pixelsOnlyFooter(before,after){
   const a=await raw(before),b=await raw(after)
   assert.equal(a.info.width,1080);assert.equal(a.info.height,1350)
@@ -83,7 +85,7 @@ try{
   for(const name of engines){
     const browser=await launch(name)
     try{
-      const ctx=await browser.newContext({viewport:{width:390,height:844}})
+      const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true})
       const p=await ctx.newPage()
       const violations=[]
       await p.route('**/*',r=>{
@@ -93,25 +95,28 @@ try{
         return r.continue()
       })
       await p.goto(base+'/output/cards-v23-harness.html')
-      await p.waitForFunction(()=>typeof window.renderCandidate==='function')
+      await p.waitForFunction(()=>typeof window.renderCandidate==='function',{},{timeout:30000})
+      console.log(name,'bundled local harness ready')
       const draw=async(profile,showBadge,sample=false)=>{
-        const result=await p.evaluate(args=>window.renderCandidate(args),{profile,showBadge,sample})
-        return {png:Buffer.from(result.png,'base64'),texts:result.texts}
+        const [download,texts]=await Promise.all([p.waitForEvent('download',{timeout:30000}),p.evaluate(args=>window.renderCandidate(args),{profile,showBadge,sample})])
+        return {png:readFileSync(await download.path()),texts}
       }
       let qrCount=0
-      for(const lang of ['zh','en'])for(const id of ['schrodinger','full_throttle']){
+      const quick=process.env.BIGE_CARDS_V23_QUICK==='1'
+      const cases=quick?[['zh','schrodinger'],['en','full_throttle']]:['zh','en'].flatMap(lang=>['schrodinger','full_throttle'].map(id=>[lang,id]))
+      for(const [lang,id] of cases){
         const profile=fixture(lang,id),expected=badgeFor(profile,lang),pageURL=lang==='en'?'https://bige.life/?lang=en':'https://bige.life'
         const off=await draw(profile,undefined),off2=await draw(profile,false),on=await draw(profile,true)
         assert.deepEqual(await raw(off.png),await raw(off2.png),'absent flag and false are identical')
-        assert(!off.texts.includes(caveat(lang)))
+        assert(!hasCaveat(off.texts,lang))
         const portion=expected.combination.percent.toFixed(id==='schrodinger'?4:5)
-        assert(on.texts.includes(expected.label+' · ≈ '+portion+'%'))
-        assert(on.texts.includes(caveat(lang)))
+        assert(on.texts.includes(expected.label))
+        assert(on.texts.includes('≈'+portion+'% '+caveat(lang)),'percentage and non-population disclosure must be a single text line')
         assert(on.texts.some(t=>t.includes(lang==='zh'?'八张表':'spreadsheets')),'roast remains visible')
         const changed=await pixelsOnlyFooter(off.png,on.png)
         assert.equal(await decode(off.png),pageURL);qrCount++
         assert.equal(await decode(on.png),pageURL);qrCount++
-        for(const width of [720,540,390,320])for(const quality of [70,75,95]){
+        for(const width of quick?[360,320]:[720,540,390,320])for(const quality of quick?[75]:[70,75,95]){
           const b=await sharp(on.png).resize({width}).jpeg({quality}).toBuffer()
           assert.equal(await decode(b),pageURL,id+' '+lang+' '+width+'px JPEG '+quality)
           qrCount++
@@ -128,10 +133,10 @@ try{
       for(const [profile,sample] of [[open,false],[ordinary,false],[fixture('en','full_throttle'),true]]){
         const off=await draw(profile,false,sample),on=await draw(profile,true,sample)
         assert.deepEqual(await raw(off.png),await raw(on.png))
-        assert(!on.texts.includes(caveat(profile.lang)))
+        assert(!hasCaveat(on.texts,profile.lang))
       }
       assert.deepEqual(violations,[])
-      console.log(name,'4 localized eligible cards, forced flag on OPEN/ordinary/sample invisible, '+qrCount+' QR decodes, zero external requests')
+      console.log(name,cases.length+' localized eligible cards, forced flag on OPEN/ordinary/sample invisible, '+qrCount+' QR decodes, zero external requests')
       await ctx.close()
     }finally{await browser.close()}
   }
