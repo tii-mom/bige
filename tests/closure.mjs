@@ -46,8 +46,19 @@ for (const engine of selectedEngines()) {
       path: 'output/closure/' + width + '.png',
       fullPage: true,
     })
-    await p.goto('/result?utm_source=bad#v=1&d=u&j=u&r=u&c=u&e=NNNN&lang=zh')
-    await p.getByText('无法打开这面镜像').waitFor()
+    // V2.1 deliberately allows bounded UTM parameters; unknown/duplicate
+    // parameters remain invalid. Exercise both branches rather than expecting
+    // a now-supported link to open the error screen.
+    const limited = '#v=1&d=u&j=u&r=u&c=u&e=NNNN&lang=zh'
+    for (const provider of ['chatgpt.com', 'gemini.google.com', 'claude.ai']) {
+      await p.goto('/result?utm_source=' + provider + '&utm_medium=referral' + limited)
+      await p.locator('.poster img').waitFor({ timeout: Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000) })
+    }
+    for (const query of ['?utm_source=bad', '?unexpected=bad', '?utm_source=chatgpt.com&utm_source=claude.ai']) {
+      await p.goto('/result' + query + limited)
+      await p.getByText('无法打开这面镜像').waitFor()
+      assert.equal(await p.locator('.poster img').count(), 0)
+    }
   } finally {
     await b.close()
   }
