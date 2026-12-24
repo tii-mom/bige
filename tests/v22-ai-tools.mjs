@@ -18,11 +18,15 @@ for(const engine of engines){
    for(const lang of ['zh','en']){
       const seed={...example('BEIA',lang),who:'synthetic private marker',think:'u',gift:'u',twist:'u',grow:'u',roast:'synthetic public roast'}
       for(const profile of [seed,{...seed,d:50},{v:1,lang,e:'NNNN',d:'u',j:'u',r:'u',c:'u'}]){
-        await p.goto(base+'/result#'+fragment(profile));await p.locator('.ai-methods').waitFor()
+        const cards=methodsFor(profile,lang).cards
+        await p.goto(base+'/result#'+fragment(profile))
+        // A same-document hash navigation resolves before App reloads.
+        // Wait for the new profile's distinct playbook title, not stale DOM.
+        await p.waitForFunction(title=>document.querySelector('.ai-methods-list h3')?.textContent===title,cards[0].title)
+        await p.locator('.ai-methods').waitFor()
         assert.equal(await p.locator('.ai-methods').getAttribute('open'),null)
         await p.locator('.ai-methods summary').click()
         assert.equal(await p.locator('.ai-methods-list li').count(),3)
-        const cards=methodsFor(profile,lang).cards
         for(let i=0;i<3;i++){
           await p.locator('.ai-methods-list li button').nth(i).click()
           assert.equal(await p.evaluate(()=>window.__clip),cards[i].prompt)
