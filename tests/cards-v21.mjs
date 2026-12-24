@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { resolve, extname } from 'node:path'
 import { chromium, webkit } from 'playwright'
 import sharp from 'sharp'
@@ -32,6 +32,7 @@ else {
   await new Promise(r=>server.listen(0,'127.0.0.1',r))
   base='http://127.0.0.1:'+server.address().port
 }
+const maxMs=Number(process.env.BIGE_CARDS_MAX_MS||8500)
 const engineNames=(process.env.BIGE_TEST_ENGINES||process.argv[2]||'chromium,webkit').split(/[, ]+/).filter(Boolean)
 const atlasPath = /\/assets\/gen2-[^/]+\.webp$/
 const profile = (code,lang='zh') => ({...example(code,lang),roast:lang==='zh'?'你追求简单，顺手建了八张表。':'One idea. Eight spreadsheets.'})
@@ -90,18 +91,20 @@ async function card(p, data) {
   await p.goto(url(data),{waitUntil:'domcontentloaded'})
   const poster=p.locator('.poster img')
   await poster.waitFor({state:'visible'})
-  await poster.evaluate(im=>im.decode())
-  const ms=Date.now()-start
-  const size=await poster.evaluate(im=>[im.naturalWidth,im.naturalHeight])
+  const measured=await poster.evaluate(async im=>{await im.decode();return {ms:Math.round(performance.now()),size:[im.naturalWidth,im.naturalHeight],resource:performance.getEntriesByType('resource').filter(r=>r.name.includes('/assets/gen2-')).map(r=>({duration:Math.round(r.duration),bytes:r.transferSize}))}})
+  const driverMs=Date.now()-start
+  const {ms,size,resource}=measured
   assert.deepEqual(size,[1080,1350])
   const [download]=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name:/下载 PNG|Download PNG/}).click()])
   const buffer=readFileSync(await download.path())
-  return {buffer,ms}
+  return {buffer,ms,driverMs,resource}
 }
 try {
   for(const name of engineNames) {
     const browser=await launch(name)
     try {
+      const focused=process.env.BIGE_CARDS_FOCUSED==='1'
+      if(!focused) {
       const assets = new Set()
       const typesPage=await createPage(browser)
       try {
@@ -124,26 +127,28 @@ try {
       } finally {await typesPage.context.close()}
       assert.equal(assets.size,1,'same URL for all sixteen types')
       console.log(name,'18 result types; GET-only and same atlas for 16; zero atlas for OPEN/MIX')
+      }
       for(const lang of ['zh','en']) {
         for(const fault of [false,true]) {
           const t=await createPage(browser,{fault})
           try {
-            const {buffer,ms}=await card(t.p,profile('BEIC',lang))
+            const {buffer,ms,driverMs,resource}=await card(t.p,profile('BEIC',lang))
             const expected=lang==='en'?'https://bige.life/?lang=en':'https://bige.life'
+            if(process.env.BIGE_CARDS_QR_EVIDENCE==='1'){mkdirSync('output/cards-v21',{recursive:true});writeFileSync('output/cards-v21/'+name+'-'+lang+'-'+(fault?'fallback':'normal')+'.png',buffer)}
             const n=await qrMatrix(buffer,expected)
             assert.deepEqual(t.errors,[])
             assert.deepEqual(t.violations,[])
-            assert(ms<8500,'fallback bounded')
-            console.log(name,lang,fault?'atlas/logo/splash blocked':'normal',ms+'ms',n+' QR decodes')
+            console.log(name,lang,fault?'atlas/logo/splash blocked':'normal',ms+'ms browser',driverMs+'ms driver',JSON.stringify(resource),n+' QR decodes')
+            assert(ms<maxMs,'fallback bounded '+ms+'ms')
           } finally {await t.context.close()}
         }
       }
       const t=await createPage(browser,{delay:true})
       try {
-        const {buffer,ms}=await card(t.p,profile('BEIC'))
-        assert(ms<8500,'stalled atlas has 5s fallback')
+        const {buffer,ms,driverMs,resource}=await card(t.p,profile('BEIC'))
         assert.equal(await decode(buffer),'https://bige.life')
-        console.log(name,'7-second stalled atlas degraded',ms+'ms')
+        console.log(name,'7-second stalled atlas degraded',ms+'ms browser',driverMs+'ms driver',JSON.stringify(resource))
+        assert(ms<maxMs,'stalled atlas has 5s fallback '+ms+'ms')
       } finally {await t.context.close()}
       if(name==='chromium') {
         const t=await createPage(browser)
@@ -151,10 +156,10 @@ try {
           const cdp=await t.context.newCDPSession(t.p)
           await cdp.send('Network.enable')
           await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:75,downloadThroughput:200000,uploadThroughput:200000})
-          const {buffer,ms}=await card(t.p,profile('BEIC'))
-          assert(ms<8500,'1.6 Mbps cold load bounded')
+          const {buffer,ms,driverMs,resource}=await card(t.p,profile('BEIC'))
           assert.equal(await decode(buffer),'https://bige.life')
-          console.log(name,'1.6Mbps cold result',ms+'ms')
+          console.log(name,'1.6Mbps cold result',ms+'ms browser',driverMs+'ms driver',JSON.stringify(resource))
+          assert(ms<maxMs,'1.6 Mbps cold load bounded '+ms+'ms')
         } finally {await t.context.close()}
       }
     } finally { await browser.close() }

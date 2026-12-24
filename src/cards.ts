@@ -191,7 +191,7 @@ export async function render(p: Profile, opts: Options) {
   const qr = QRCode.create(en ? origin + '/?lang=en' : origin, {
     errorCorrectionLevel: 'M',
   }).modules
-  const q = 7
+  const q = 9
   const qrSize = (qr.size + 8) * q
   const footerHeight = Math.max(280, qrSize + 32)
   const bottom = H - footerHeight
