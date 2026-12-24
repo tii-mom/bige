@@ -1,3 +1,4 @@
+import { PartnerPromotions } from './PartnerPromotions'
 import { Chart } from './Chart'
 import { Reading } from './Reading.tsx'
 import React, { useState, useEffect, useRef } from 'react'
@@ -156,7 +157,12 @@ function App() {
         ) : path === '/import' ? (
           <Import {...props} />
         ) : initial && typeof initial === 'object' ? (
-          <Result {...props} profile={{ ...initial, lang }} />
+          <>
+            <Result {...props} profile={{ ...initial, lang }} />
+            {path === '/result' && (
+              <PartnerPromotions placement="result" lang={lang} />
+            )}
+          </>
         ) : (
           <section className="document">
             <b>BIGE / V1</b>
@@ -375,6 +381,7 @@ function Home({ lang, en, t, copy, imp }: Props) {
           ))}
         </div>
       </section>
+      {path === '' && <PartnerPromotions placement="home" lang={lang} />}
       <section id="atlas">
         <h2>
           <Icon id="grid" />

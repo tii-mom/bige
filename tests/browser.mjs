@@ -121,7 +121,7 @@ for (const engine of engines) {
     }
     const nojs = await b.newPage({ javaScriptEnabled: false })
     await nojs.goto(base + '/ai')
-    assert.match(await nojs.locator('#zh article').innerText(), /长期互动/)
+    assert.match(await nojs.locator('#zh article').innerText(), /真实可见的互动/)
     assert.match(await nojs.locator('#en article').innerText(), /v=1&d=u/)
     await nojs.close()
     console.log(engine, 'static protocol OK')
