@@ -41,6 +41,7 @@ try {
 const targets = ['https://3api.shop/', 'https://a9.lat/']
 const out = 'output/v11'
 mkdirSync(out, { recursive: true })
+mkdirSync('output/review/ci-diagnostics', { recursive: true })
 for (const [version, baseURL] of [
   ['before', process.argv[3]],
   ['after', testBase(process.argv[2] || 'http://localhost:4173')],
@@ -78,9 +79,21 @@ for (const [version, baseURL] of [
                 ? '/?lang=' + lang
                 : '/result#v=1&d=92&j=28&r=83&c=32&e=AAAA&lang=' + lang,
             )
-            await p
-              .locator(place === 'home' ? '.samples' : '.poster img')
-              .waitFor()
+            // WebKit same-document navigation may return before a new page
+            // mounts; require the requested language and exact target content.
+            try {
+              await p.waitForFunction(({ place, lang }) => {
+                if (document.documentElement.lang !== lang) return false
+                if (place === 'home') return !!document.querySelector('.hero .intro h1') && !!document.querySelector('.samples')
+                return document.querySelector('.options h1')?.textContent === (lang === 'zh' ? '掀桌重开侠' : 'Reset Riot') &&
+                  JSON.stringify([...document.querySelectorAll('.dimension strong b')].map(n => n.textContent)) === JSON.stringify(['92','28','83','32']) &&
+                  !!document.querySelector('.poster[aria-busy="false"] img')
+              }, { place, lang })
+            } catch (error) {
+              console.error('Synthetic promotion nav state', engine.name(), version, width, place, lang, p.url(), await p.locator('html').getAttribute('lang'), await p.locator('h1').allTextContents())
+              await p.screenshot({ path: 'output/review/ci-diagnostics/promotion-' + engine.name() + '-' + version + '-' + width + '-' + lang + '-' + place + '.png', fullPage: true }).catch(()=>{})
+              throw error
+            }
             assert.equal(await p.locator('html').getAttribute('lang'), lang)
             const module = p.locator('.promotions')
             if (version === 'before') assert.equal(await module.count(), 0)

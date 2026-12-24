@@ -3,7 +3,10 @@ import { chromium, webkit } from 'playwright'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
 import { mkdirSync } from 'node:fs'
+import { classify, roles, keys } from '../src/model.ts'
+import { parseResultLocation } from '../src/parse.ts'
 mkdirSync('output/closure', { recursive: true })
+mkdirSync('output/review/ci-diagnostics', { recursive: true })
 for (const engine of selectedEngines()) {
   const width = engine === chromium ? 1440 : 390
   const b = await launchEngine(engine)
@@ -12,9 +15,28 @@ for (const engine of selectedEngines()) {
       baseURL: testBase('https://' + process.argv[2]),
       viewport: { width, height: 910 },
     })
+    const waitResult = async (link) => {
+      const u = new URL('/result' + link, 'https://bige.life')
+      const profile = parseResultLocation(u.hash, u.search)
+      const heading = roles[classify(profile)][profile.lang === 'en' ? 3 : 1]
+      const values = keys.map(k => profile[k] === 'u' ? '—' : String(profile[k]))
+      // same-document hash navigation can resolve before the new result mounts.
+      // Wait for the exact target semantics, not a previous poster.
+      await p.waitForFunction(({ heading, lang, values }) =>
+        document.documentElement.lang === lang &&
+        document.querySelector('.options h1')?.textContent === heading &&
+        JSON.stringify([...document.querySelectorAll('.dimension strong b')].map(n => n.textContent)) === JSON.stringify(values) &&
+        !!document.querySelector('.poster[aria-busy="false"] img'),
+        { heading, lang: profile.lang, values },
+        { timeout: Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000) })
+    }
     for (const [idx, link] of (process.argv.slice(3).length ? process.argv.slice(3) : ['#v=1&d=91&j=22&r=88&c=72&e=AAAA&lang=zh','#v=1&d=u&j=u&r=u&c=u&e=NNNN&lang=zh']).entries()) {
       await p.goto('/result' + link)
-      await p.locator('.poster img').waitFor({ timeout: Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000) })
+      try { await waitResult(link) } catch (error) {
+        console.error('Synthetic closure nav state', engine.name(), idx, p.url(), await p.locator('h1').allTextContents(), await p.locator('.dimension').count())
+        await p.screenshot({ path: 'output/review/ci-diagnostics/closure-' + engine.name() + '-' + idx + '.png', fullPage: true }).catch(()=>{})
+        throw error
+      }
       assert.equal(await p.locator('.dimension').count(), 4)
       assert.equal(
         await p.locator('.options input,.options textarea,.switch').count(),
@@ -40,8 +62,9 @@ for (const engine of selectedEngines()) {
         assert.equal(m.height, 1350)
       }
     }
-    await p.goto('/result#v=1&d=91&j=22&r=88&c=72&e=AAAA&lang=zh')
-    await p.locator('.poster img').waitFor()
+    const control = '#v=1&d=91&j=22&r=88&c=72&e=AAAA&lang=zh'
+    await p.goto('/result' + control)
+    await waitResult(control)
     await p.screenshot({
       path: 'output/closure/' + width + '.png',
       fullPage: true,
@@ -51,8 +74,9 @@ for (const engine of selectedEngines()) {
     // a now-supported link to open the error screen.
     const limited = '#v=1&d=u&j=u&r=u&c=u&e=NNNN&lang=zh'
     for (const provider of ['chatgpt.com', 'gemini.google.com', 'claude.ai']) {
-      await p.goto('/result?utm_source=' + provider + '&utm_medium=referral' + limited)
-      await p.locator('.poster img').waitFor({ timeout: Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000) })
+      const target = '?utm_source=' + provider + '&utm_medium=referral' + limited
+      await p.goto('/result' + target)
+      await waitResult(target)
     }
     for (const query of ['?utm_source=bad', '?unexpected=bad', '?utm_source=chatgpt.com&utm_source=claude.ai']) {
       await p.goto('/result' + query + limited)
