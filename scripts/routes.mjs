@@ -53,7 +53,7 @@ if (preview) {
 // Keep legacy favicon lookups and new social previews on BIGE artwork.
 const sharp = (await import('sharp')).default
 const avatar = (size) =>
-  sharp(dir + 'characters/SEIC.svg')
+  sharp(dir + 'characters/SEIC.png')
     .resize(size, size)
     .flatten({ background: '#f8f6f0' })
 await avatar(512)

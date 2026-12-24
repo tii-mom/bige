@@ -261,7 +261,7 @@ for (const engine of [chromium, webkit]) {
     assert.equal(page.url(), result)
     assert.equal(await download('import-card', 1350), original)
     await page.goto(result.replace('AAAL', 'AAAA'))
-    await page.getByRole('heading', { name: '全员开工机' }).waitFor()
+    await page.getByRole('heading', { name: '人间催命符' }).waitFor()
     await loaded()
     assert.match(await page.locator('.options').innerText(), /BEIC/)
     await shot('AAAA')

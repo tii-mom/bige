@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import { writeFileSync, existsSync, statSync } from 'node:fs'
-import { roles } from '../src/model.ts'
+import { codes, roles } from '../src/model.ts'
 const K = '#151513',
   W = '#fffdf4',
   B = '#244aff',
@@ -361,6 +361,7 @@ const a = [
 ]
 const vectors = {}
 for (const [i, code] of Object.keys(roles).entries()) {
+  if (codes.includes(code)) continue
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="1500" height="1500" stroke="${K}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${a[i]}</svg>`
   vectors[code] = svg
   const name = 'public/characters/' + code
@@ -391,3 +392,22 @@ for (const [i, code] of Object.keys(roles).entries()) {
 }
 
 writeFileSync('src/vectors.json', JSON.stringify(vectors))
+
+// All personality types use the same result URL asset, including after refresh.
+const tiles = []
+const side = 800
+for (const [i,code] of codes.entries()) {
+  const name = 'public/characters/' + code
+  const source = 'artwork/gen2/' + code + '.png'
+  const background = {r:0,g:0,b:0,alpha:0}
+  const frame = await sharp(source).ensureAlpha().resize(1360,1360,{fit:'contain',background})
+    .extend({top:70,bottom:70,left:70,right:70,background}).png().toBuffer()
+  const art = sharp(frame)
+  await art.clone().png({palette:true, colours:256, dither:0.25}).toFile(name+'.png')
+  await art.clone().resize(192).png().toFile('public/icons/'+code+'.png')
+  const fallback = await art.clone().resize(420).png({palette:true}).toBuffer()
+  writeFileSync(name+'.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420"><image width="420" height="420" href="data:image/png;base64,' + fallback.toString('base64') + '"/></svg>')
+  tiles.push({input:await art.resize(side).png().toBuffer(),left:i%4*side,top:Math.floor(i/4)*side})
+}
+await sharp({create:{width:4*side,height:4*side,channels:4,background:'transparent'}})
+  .composite(tiles).webp({quality:90,alphaQuality:95}).toFile('src/gen2.webp')

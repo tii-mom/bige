@@ -1,5 +1,6 @@
 import QRCode from 'qrcode'
-import { classify, roles, keys, axes, type Profile } from './model.ts'
+import atlas from "./gen2.webp"
+import { codes, classify, roles, keys, axes, type Profile } from './model.ts'
 export const origin = 'https://bige.life'
 const cache = new Map<string, Promise<HTMLImageElement>>()
 function picture(src: string) {
@@ -23,14 +24,19 @@ import vectors from './vectors.json'
 let last: { code: string; canvas: HTMLCanvasElement } | undefined
 async function character(code: string) {
   if (last?.code === code) return last.canvas
-  const svg = vectors[code as keyof typeof vectors]
-  const img = await picture(
-    'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg),
-  )
+  const sheet = await picture(atlas)
+  const index = codes.indexOf(code)
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 1500
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-  ctx.drawImage(img, 0, 0)
+  if (index >= 0) {
+    const side = sheet.naturalWidth / 4
+    ctx.drawImage(sheet, index % 4 * side, Math.floor(index / 4) * side, side, side, 0, 0, 1500, 1500)
+    last = {code, canvas}
+    return canvas
+  }
+  const svg = vectors[code as keyof typeof vectors]
+  ctx.drawImage(await picture('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)), 0, 0)
   const bitmap = ctx.getImageData(0, 0, 1500, 1500)
   const data = bitmap.data
   // Seeded paper grain remains fixed across changes in aspect ratio and text.

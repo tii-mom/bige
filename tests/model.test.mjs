@@ -120,7 +120,7 @@ test('each transparent character has independent visible pixels, SVG and icon', 
     )
     assert(
       !/script|href|foreignObject/i.test(
-        fs.readFileSync(base + '.svg', 'utf8'),
+        fs.readFileSync(base + '.svg', 'utf8').replace(/href="data:image\/png;base64,[A-Za-z0-9+/=]+"/g, ''),
       ),
     )
   }
