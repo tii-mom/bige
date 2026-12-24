@@ -687,3 +687,31 @@ footer :focus-visible {
 .ai-methods-list p, .ai-methods-list blockquote { line-height: 1.6; overflow-wrap: anywhere; }
 .ai-methods-list blockquote { margin: 10px 0 0; padding: 8px 12px; border-left: 4px solid var(--violet); background: #f2efff; font-size: 14px; }
 .ai-methods-list button { margin-block-start: 4px; }
+
+/* V2.3: voluntary hidden badge disclosure, never included on the exported poster. */
+.hidden-badge {
+  margin-block: 18px;
+  padding: 0 16px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.hidden-badge summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 14px;
+  font-weight: 900;
+  line-height: 1.5;
+}
+.hidden-badge summary small { display: block; color: var(--grey); font-weight: 600; }
+.hidden-badge-body { padding-block-end: 14px; }
+.hidden-badge-body h3 {
+  font-size: clamp(20px, 4.8vw, 26px);
+  background: var(--acid);
+  width: fit-content;
+  padding: 3px 9px;
+  margin: 2px 0 10px;
+}
+.hidden-badge-body p { margin-block: 8px; line-height: 1.6; overflow-wrap: anywhere; }
+.badge-combination { font-variant-numeric: tabular-nums; font-weight: 700; }
+.badge-caveat, .hidden-badge-body small { color: var(--grey); font-size: 14px; }

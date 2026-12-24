@@ -2,6 +2,7 @@ import { PartnerPromotions } from './PartnerPromotions'
 import { Chart } from './Chart'
 import { Reading } from './Reading.tsx'
 import { MethodsPanel } from './MethodsPanel.tsx'
+import { BadgePanel } from './BadgePanel.tsx'
 import React, { useState, useEffect, useRef, useId } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -1105,6 +1106,7 @@ function Result({
           <>
             <Reading p={p} />
             <MethodsPanel profile={p} copy={copy} />
+            <BadgePanel profile={p} />
             <div className="result-next">
               <a className="primary" href={home}>
                 {t('再生成一张', 'Make another card')} <Icon id="right" />
