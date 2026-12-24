@@ -145,6 +145,7 @@ try {
         }
       }
       }
+      if(process.env.BIGE_CARDS_WEAK_ONLY!=='1') {
       const t=await createPage(browser,{delay:true})
       try {
         const {buffer,ms,driverMs,resource,network}=await card(t.p,profile('BEIC'))
@@ -152,15 +153,16 @@ try {
         console.log(name,'7-second stalled atlas degraded',ms+'ms browser',driverMs+'ms driver',JSON.stringify(resource))
         assert(ms<maxMs,'stalled atlas has 5s fallback '+ms+'ms')
       } finally {await t.context.close()}
+      }
       if(name==='chromium') {
         const t=await createPage(browser)
         try {
           const cdp=await t.context.newCDPSession(t.p)
           await cdp.send('Network.enable')
-          await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:75,downloadThroughput:200000,uploadThroughput:200000})
+          await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:Number(process.env.BIGE_CARDS_LATENCY||150),downloadThroughput:200000,uploadThroughput:200000})
           const {buffer,ms,driverMs,resource,network}=await card(t.p,profile('BEIC'))
           assert.equal(await decode(buffer),'https://bige.life')
-          console.log(name,'1.6Mbps cold result',ms+'ms browser',driverMs+'ms driver',JSON.stringify(resource),JSON.stringify(network))
+          console.log(name,'1.6Mbps/'+(process.env.BIGE_CARDS_LATENCY||150)+'ms cold result',ms+'ms browser',driverMs+'ms driver',JSON.stringify(resource),JSON.stringify(network))
           assert(ms<maxMs,'1.6 Mbps cold load bounded '+ms+'ms')
         } finally {await t.context.close()}
       }
