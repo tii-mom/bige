@@ -663,3 +663,27 @@ footer :focus-visible {
 .render-recovery { margin: 10px 0; padding: 10px 14px; border: 1px solid var(--ink); border-radius: 8px; }
 .render-recovery p { font-size: 13px; line-height: 1.5; }
 .render-recovery .link { min-height: 44px; }
+
+/* V2.2: optional local playbook, folded by default. */
+.ai-methods {
+  margin-block: 18px;
+  padding: 0 16px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.ai-methods summary {
+  cursor: pointer;
+  padding-block: 14px;
+  font-weight: 900;
+  line-height: 1.5;
+  min-height: 44px;
+}
+.ai-methods summary small { display: block; color: var(--grey); font-weight: 600; }
+.ai-methods-note { margin-block: 12px; font-size: 14px; line-height: 1.6; }
+.ai-methods-list { list-style: none; padding: 0; margin: 0; }
+.ai-methods-list li { border-top: 1px solid var(--border); padding-block: 12px; }
+.ai-methods-list h3 { font-size: 18px; margin-block: 0 6px; }
+.ai-methods-list p, .ai-methods-list blockquote { line-height: 1.6; overflow-wrap: anywhere; }
+.ai-methods-list blockquote { margin: 10px 0 0; padding: 8px 12px; border-left: 4px solid var(--violet); background: #f2efff; font-size: 14px; }
+.ai-methods-list button { margin-block-start: 4px; }
