@@ -1,3 +1,4 @@
+import { selectedEngines, launchEngine, testBase } from './browser-env.mjs'
 import { chromium, webkit } from 'playwright'
 import assert from 'node:assert/strict'
 import { writeFileSync, readFileSync, mkdirSync } from 'node:fs'
@@ -6,9 +7,9 @@ import sharp from 'sharp'
 import jsQR from 'jsqr'
 import Ajv2020 from 'ajv/dist/2020.js'
 const live = process.argv[2] === 'live'
-const base = live
-  ? 'https://bige.life'
-  : 'https://protocol-v1.bige-life.pages.dev'
+const canonical = live ? 'https://bige.life' : 'https://protocol-v1.bige-life.pages.dev'
+const base = testBase(canonical)
+const protocolOrigin = process.env.BIGE_TEST_URL ? 'https://bige.life' : canonical
 const result = base + '/result#v=1&d=91&j=22&r=88&c=72&e=AAAL&lang=zh'
 const sample = { v: 1, d: 91, j: 22, r: 88, c: 72, e: 'AAAL', lang: 'zh' }
 const dest = live ? 'output/live-v1/' : 'output/protocol-check/'
@@ -16,10 +17,10 @@ mkdirSync(dest, { recursive: true })
 const write = (name, data) => writeFileSync(dest + name, data)
 const hash = (data) => createHash('sha256').update(data).digest('hex')
 const check = (x, s) => assert.ok(x, s)
-for (const engine of [chromium, webkit]) {
+for (const engine of selectedEngines()) {
   const mobile = engine === webkit,
     device = mobile ? 'mobile' : 'desktop'
-  const b = await engine.launch()
+  const b = await launchEngine(engine)
   try {
     const client = await b.newContext({
       baseURL: base,
@@ -132,11 +133,11 @@ for (const engine of [chromium, webkit]) {
     if (!mobile) {
       await page.locator('.actions .primary').click()
       const prompt = await page.evaluate(() => navigator.clipboard.readText())
-      assert(prompt.includes(base + '/ai'))
+      assert(prompt.includes(protocolOrigin + '/ai'))
       write('copied-request.txt', prompt)
       assert.equal(
         await page.evaluate(() => navigator.clipboard.readText()),
-        base + '/ai/roast-me',
+        protocolOrigin + '/ai/roast-me',
       )
       await page.goto('/ai/roast-me')
       await page.locator('#zh button').click()
@@ -181,12 +182,12 @@ for (const engine of [chromium, webkit]) {
       assert.equal(m.height, h)
       const qr = await image
         .clone()
-        .extract({ left: 840, top: h - 180, width: 210, height: 180 })
+        .extract({ left: 680, top: h - 300, width: 400, height: 300 })
         .ensureAlpha()
         .raw()
         .toBuffer()
       assert.equal(
-        jsQR(new Uint8ClampedArray(qr), 210, 180)?.data,
+        jsQR(new Uint8ClampedArray(qr), 400, 300)?.data,
         'https://bige.life',
       )
       const pixels = await poster.evaluate(async (img) => {

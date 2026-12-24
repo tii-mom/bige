@@ -3,15 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "node scripts/art.mjs && node scripts/protocol.mjs",
-    "dev": "npm run generate && vite",
+    "generate": "pnpm run generate:art && pnpm run generate:protocol",
+    "dev": "pnpm run generate:protocol && vite",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
-    "build": "npm run generate && npm run typecheck && vite build && node scripts/routes.mjs",
+    "build": "pnpm run generate:protocol && pnpm run typecheck && vite build && node scripts/routes.mjs",
     "preview": "vite preview",
-    "accept": "node tests/browser.mjs && node tests/resilience.mjs",
+    "accept": "node scripts/verify-release.mjs --built",
     "sheet": "node scripts/sheet.mjs",
-    "build:protocol": "npm run generate && npm run typecheck && vite build --mode protocol --outDir output/protocol-check/site --emptyOutDir && node scripts/routes.mjs preview"
+    "build:protocol": "pnpm run generate:protocol && pnpm run typecheck && vite build --mode protocol --outDir output/protocol-check/site --emptyOutDir && node scripts/routes.mjs preview",
+    "generate:art": "node scripts/art.mjs",
+    "generate:protocol": "node scripts/protocol.mjs",
+    "verify": "node scripts/verify-release.mjs"
   },
   "dependencies": {
     "qrcode": "^1.5.4",
@@ -29,5 +32,10 @@
     "sharp": "^0.35.6",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24.24.0 <25",
+    "pnpm": "11.25.0"
   }
 }

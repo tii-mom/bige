@@ -1,19 +1,18 @@
+import { selectedEngines, launchEngine, testBase } from './browser-env.mjs'
 import { chromium, webkit } from 'playwright'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
 import { mkdirSync } from 'node:fs'
 mkdirSync('output/closure', { recursive: true })
-for (const [engine, width] of [
-  [chromium, 1440],
-  [webkit, 390],
-]) {
-  const b = await engine.launch()
+for (const engine of selectedEngines()) {
+  const width = engine === chromium ? 1440 : 390
+  const b = await launchEngine(engine)
   try {
     const p = await b.newPage({
-      baseURL: 'https://' + process.argv[2],
+      baseURL: testBase('https://' + process.argv[2]),
       viewport: { width, height: 910 },
     })
-    for (const [idx, link] of process.argv.slice(3).entries()) {
+    for (const [idx, link] of (process.argv.slice(3).length ? process.argv.slice(3) : ['#v=1&d=91&j=22&r=88&c=72&e=AAAA&lang=zh','#v=1&d=u&j=u&r=u&c=u&e=NNNN&lang=zh']).entries()) {
       await p.goto('/result' + link)
       await p.locator('.poster img').waitFor({ timeout: 9000 })
       assert.equal(await p.locator('.dimension').count(), 4)

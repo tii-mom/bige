@@ -1,3 +1,4 @@
+import { selectedEngines, launchEngine, testBase } from './browser-env.mjs'
 // Run against local built sites. Optional second argument is the pre-change site.
 import { chromium, webkit } from 'playwright'
 import { mkdirSync } from 'node:fs'
@@ -42,12 +43,12 @@ const out = 'output/v11'
 mkdirSync(out, { recursive: true })
 for (const [version, baseURL] of [
   ['before', process.argv[3]],
-  ['after', process.argv[2] || 'http://localhost:4173'],
+  ['after', testBase(process.argv[2] || 'http://localhost:4173')],
 ]) {
   if (!baseURL) continue
   assert(['127.0.0.1', 'localhost'].includes(new URL(baseURL).hostname))
-  for (const engine of [chromium, webkit]) {
-    const b = await engine.launch()
+  for (const engine of selectedEngines()) {
+    const b = await launchEngine(engine)
     try {
       const ctx = await b.newContext({ baseURL, reducedMotion: 'reduce' })
       const p = await ctx.newPage()
@@ -82,6 +83,7 @@ for (const [version, baseURL] of [
               .waitFor()
             assert.equal(await p.locator('html').getAttribute('lang'), lang)
             const module = p.locator('.promotions')
+            if (version === 'before') assert.equal(await module.count(), 0)
             if (version === 'after') {
               await p
                 .locator(

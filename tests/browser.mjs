@@ -1,3 +1,4 @@
+import { selectedEngines, launchEngine, testBase } from './browser-env.mjs'
 import { chromium, webkit } from 'playwright'
 import sharp from 'sharp'
 import jsQR from 'jsqr'
@@ -5,18 +6,18 @@ import { codes, example } from '../src/model.ts'
 import { fragment } from '../src/parse.ts'
 import { mkdirSync, readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-const base = 'http://localhost:4173'
+const base = testBase('http://localhost:4173')
 const screenshots = 'output/playwright/'
 mkdirSync(screenshots, { recursive: true })
 mkdirSync('output/cards', { recursive: true })
 const good = example('BEIA', 'zh')
 const url = (p) => '/result#' + fragment(p)
 const widths = [320, 375, 390, 430, 1280, 1440]
-const engines = process.argv[2] ? [process.argv[2]] : ['chromium', 'webkit']
+const engines = process.argv[2] ? [process.argv[2]] : selectedEngines().map(x=>x.name())
 for (const engine of engines) {
   const chrome = engine === 'chromium',
     issues = []
-  const b = await (chrome ? chromium : webkit).launch()
+  const b = await launchEngine(chrome ? chromium : webkit)
   try {
     const ctx = await b.newContext({
       baseURL: base,
@@ -87,12 +88,12 @@ for (const engine of engines) {
       assert.equal(width, 1080)
       assert.equal(height, tall ? 1920 : 1350)
       const rgba = await sharp(buffer)
-        .extract({ top: height - 180, left: 840, width: 210, height: 180 })
+        .extract({ top: height - 300, left: 680, width: 400, height: 300 })
         .ensureAlpha()
         .raw()
         .toBuffer()
       assert.equal(
-        jsQR(new Uint8ClampedArray(rgba), 210, 180)?.data,
+        jsQR(new Uint8ClampedArray(rgba), 400, 300)?.data,
         'https://bige.life',
       )
       const same = await p.locator('.poster img').evaluate(async (img) => {

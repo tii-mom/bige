@@ -1,9 +1,10 @@
+import { selectedEngines, launchEngine, testBase } from './browser-env.mjs'
 import { chromium, webkit } from 'playwright'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
-const origin = 'https://' + process.argv[2]
-for (const engine of process.argv[3] ? [chromium] : [chromium, webkit]) {
-  const b = await engine.launch()
+const origin = testBase('https://' + process.argv[2])
+for (const engine of selectedEngines(process.argv[3] ? [chromium] : [chromium, webkit])) {
+  const b = await launchEngine(engine)
   try {
     const page = await b.newPage({
       baseURL: origin,
