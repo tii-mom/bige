@@ -724,3 +724,5 @@ footer :focus-visible {
 .badge-discovery .badge-combination { font-size: 13px; line-height: 1.6; margin-block: 6px; overflow-wrap: anywhere; }
 .hidden-badge summary { padding-block: 10px; }
 .hidden-badge summary small { display: inline; margin-inline-start: 8px; }
+.badge-poster-choice { display: flex; align-items: flex-start; gap: 8px; min-height: 44px; padding-block: 10px; font-weight: 650; line-height: 1.5; cursor: pointer; }
+.badge-poster-choice input { flex: 0 0 auto; width: 20px; height: 20px; accent-color: var(--violet); margin: 2px 0 0; }

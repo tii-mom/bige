@@ -41,6 +41,18 @@ for(const engine of engines){
         assert.equal(p.url(),before)
         assert.equal(await p.locator('.poster img').getAttribute('src'),blob)
         assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+        const choice=p.locator('.badge-poster-choice input')
+        if(expected.combination){
+          assert.equal(await choice.isChecked(),false)
+          assert(!(await p.locator('.poster img').getAttribute('alt')).includes(expected.label))
+          await choice.check()
+          await p.waitForFunction(({previous,label})=>{const img=document.querySelector('.poster img');return img&&img.src!==previous&&img.alt.includes(label)},{previous:blob,label:expected.label})
+          assert.equal(p.url(),before)
+          const selected=await p.locator('.poster img').getAttribute('src')
+          await choice.uncheck()
+          await p.waitForFunction(({previous,label})=>{const img=document.querySelector('.poster img');return img&&img.src!==previous&&!img.alt.includes(label)},{previous:selected,label:expected.label})
+          assert.equal(p.url(),before)
+        }else assert.equal(await choice.count(),0)
         await p.locator('.hidden-badge summary').click()
         assert.equal(await p.locator('.hidden-badge details').getAttribute('open'),null)
       }

@@ -3,6 +3,7 @@ import { Chart } from './Chart'
 import { Reading } from './Reading.tsx'
 import { MethodsPanel } from './MethodsPanel.tsx'
 import { BadgePanel } from './BadgePanel.tsx'
+import { badgeFor } from './badges.ts'
 import React, { useState, useEffect, useRef, useId } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -763,6 +764,10 @@ function Result({
         ? history.state.captionVisible
         : Boolean(roast),
   )
+  const [showSpecialBadge, setShowSpecialBadge] = useState(false)
+  const selectedBadge =
+    !sample && showSpecialBadge && p.e === 'AAAA' ? badgeFor(p, p.lang) : null
+  const publicBadge = selectedBadge?.combination ? selectedBadge : null
   const [confirmClear, setConfirmClear] = useState(false)
   const clearFocus = useRef<HTMLElement | null>(null)
   const [ready, setReady] = useState<{ blob: Blob; url: string; id: string }>(),
@@ -800,6 +805,7 @@ function Result({
     showAxes: true,
     name: '',
     line: shownCaption && !roast && !sample ? shownCaption : '',
+    showSpecialBadge: Boolean(publicBadge),
   }
   const id = JSON.stringify([publicProfile, opts])
   const currentId = useRef(id)
@@ -925,7 +931,14 @@ function Result({
       <div className="poster" aria-busy={updating}>
         {current ? (
           <img
-            alt={shownCaption ? title + ' · ' + shownCaption : title}
+            alt={[
+              title,
+              shownCaption,
+              publicBadge?.label,
+              publicBadge?.combination?.text,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
             src={current.url}
           />
         ) : failed ? (
@@ -1106,7 +1119,17 @@ function Result({
           <>
             <Reading p={p} />
             <MethodsPanel profile={p} copy={copy} />
-            <BadgePanel profile={p} />
+            <BadgePanel
+              profile={p}
+              inPoster={Boolean(publicBadge)}
+              disabled={sharing}
+              onPosterChange={(visible) => {
+                if (!shareLock.current) {
+                  cancelCopy()
+                  setShowSpecialBadge(visible)
+                }
+              }}
+            />
             <div className="result-next">
               <a className="primary" href={home}>
                 {t('再生成一张', 'Make another card')} <Icon id="right" />
