@@ -21,6 +21,12 @@ function run(program, args, opts = {}) {
 const engines = (process.env.BIGE_TEST_ENGINES ?? 'chromium,webkit').split(',').map(x=>x.trim())
 if (engines.some(x=>!['chromium','webkit'].includes(x)) || !engines.length) throw Error('Invalid engines')
 const fixture = { ...process.env, BIGE_TEST_ENGINES:engines.join(',') }
+const results=[]
+const runCase = async(name,args,env=fixture)=>{
+  const started=Date.now()
+  try{await run(process.execPath,args,{env});results.push({name,status:'PASS',ms:Date.now()-started})}
+  catch(err){results.push({name,status:'FAIL',ms:Date.now()-started,error:String(err)});emit('FAILED '+name+': '+String(err)+'\n')}
+}
 let live, off, offdir
 try {
   if (!process.argv.includes('--built')) await run('pnpm',['run','build'])
@@ -31,7 +37,7 @@ try {
   const focused = process.argv.includes('--focused')
   const cases = focused ? ['roast','closure'] : ['browser','resilience','roast','closure','live','protocol-preview']
   if (!focused && engines.includes('chromium')) cases.push('compat')
-  for (const name of cases) await run(process.execPath,['tests/'+name+'.mjs'],{env:fixture})
+  for (const name of cases) await runCase(name,['tests/'+name+'.mjs'])
 
   // Ads-off browser fixture: only a disposable source copy has its two existing
   // boolean switches disabled. Primary candidate sources and dist remain intact.
@@ -47,9 +53,10 @@ try {
   writeFileSync(src,cfg.replace(/enabled:\s*true\b/g,'enabled: false'))
   await run('pnpm',['run','build'],{cwd:offdir})
   off = await staticQA(join(offdir,'dist'))
-  await run(process.execPath,['tests/promotions.mjs',live.url,off.url],{env:fixture})
+  await runCase('promotions-enabled-disabled',['tests/promotions.mjs',live.url,off.url])
   const newCases = readdirSync('tests').filter(f=>/^(v2[123]-.*|cards-v21|privacy-v21|protocol-v21-routes)\.mjs$/.test(f)).sort()
-  for (const name of newCases) await run(process.execPath,['tests/'+name],{env:fixture})
+  for (const name of newCases) await runCase(name,['tests/'+name])
+  if(results.some(x=>x.status==='FAIL'))throw Error('Release verification failed: '+results.filter(x=>x.status==='FAIL').map(x=>x.name).join(', '))
   emit('\nPASS: '+(focused?'focused (legacy matrix not run)':'full')+' local release gates; engines '+engines.join(',')+'\n')
 } catch (error) {
   emit('\nFAIL: '+String(error)+'\n')
@@ -58,5 +65,6 @@ try {
   if(off) await off.close()
   if(live) await live.close()
   if(offdir) rmSync(offdir,{recursive:true,force:true})
+  writeFileSync('output/review/verify-results.json',JSON.stringify({engines,results},null,2)+'\n')
   log.end()
 }

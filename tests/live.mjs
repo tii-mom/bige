@@ -26,7 +26,7 @@ for (const engine of selectedEngines(process.argv[3] ? [chromium] : [chromium, w
     await page.locator('.art img').evaluate((e) => e.decode())
     const ai = await page.goto('/ai')
     assert.match(await ai.text(), /v=1&amp;d=u/)
-    assert.match(await page.locator('#zh article').innerText(), /长期互动/)
+    assert.match(await page.locator('#zh article').innerText(), /真实可用.*互动/)
     await page.goto('/import')
     await page
       .locator('textarea')
