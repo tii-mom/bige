@@ -294,7 +294,7 @@ for (const engine of selectedEngines()) {
       base + '/result',
       result.replace('v=1', 'v=2'),
       result.replace('AAAL', 'AAAN'),
-      result.replace('91', '101'),
+      result.replace('&d=91&', '&d=101&'),
       result + '&d=0',
       result + '&line=%3Cscript%3E',
     ]) {
