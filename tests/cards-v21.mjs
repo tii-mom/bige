@@ -48,13 +48,36 @@ const decode = async b => {
   const {data,info} = await sharp(b).ensureAlpha().raw().toBuffer({resolveWithObject:true})
   return jsQR(new Uint8ClampedArray(data),info.width,info.height)?.data
 }
-async function qrMatrix(buffer, expected) {
-  assert.equal(await decode(buffer), expected, 'full PNG')
+async function qrMatrix(buffer, expected, scenario) {
+  // Preserve the exact synthetic original and failed full image for CI diagnosis.
+  // Cropped decoding is diagnostic only: the original full-image assert remains mandatory.
+  const check = async (image, width, quality) => {
+    const actual = await decode(image)
+    const label = quality === null ? 'full PNG' : 'JPEG '+width+'px q'+quality
+    if (actual !== expected) {
+      const dir = 'output/review/cards-qr-failure'
+      const caseName = scenario.replace(/[^a-z0-9-]/gi, '-')
+      const stem = dir + '/' + caseName + '-' + width + (quality === null ? '-png' : '-q'+quality)
+      mkdirSync(dir, {recursive:true})
+      writeFileSync(stem+'-source.png', buffer)
+      if (quality !== null) writeFileSync(stem+'-compressed.jpg', image)
+      const { width: w, height: h } = await sharp(image).metadata()
+      const left = Math.floor(w * 0.58), top = Math.floor(h * 0.68)
+      const crop = await sharp(image).extract({left,top,width:w-left,height:h-top}).png().toBuffer()
+      const metadata = {scenario, width, quality, actual:actual??null, expected,
+        imageSize:[w,h], diagnosticCrop:await decode(crop)??null,
+        note:'Only synthetic fixed test fixtures; cropped decode never replaces full-image assertion.'}
+      writeFileSync(stem+'-trace.json', JSON.stringify(metadata,null,2)+'\n')
+      console.error('QR_MATRIX_FAILURE', JSON.stringify(metadata))
+    }
+    assert.equal(actual, expected, label+' '+scenario)
+  }
+  await check(buffer,1080,null)
   let n=1
   for (const width of [720,540,390,320])
     for (const quality of [70,75,95]) {
       const jpeg=await sharp(buffer).resize({width}).jpeg({quality}).toBuffer()
-      assert.equal(await decode(jpeg),expected,'JPEG '+width+'px q'+quality)
+      await check(jpeg,width,quality)
       n++
     }
   return n
@@ -141,7 +164,7 @@ try {
             const {buffer,ms,driverMs,resource}=await card(t.p,profile('BEIC',lang))
             const expected=lang==='en'?'https://bige.life/?lang=en':'https://bige.life'
             if(process.env.BIGE_CARDS_QR_EVIDENCE==='1'){mkdirSync('output/cards-v21',{recursive:true});writeFileSync('output/cards-v21/'+name+'-'+lang+'-'+(fault?'fallback':'normal')+'.png',buffer)}
-            const n=await qrMatrix(buffer,expected)
+            const n=await qrMatrix(buffer,expected,name+'-'+lang+'-'+(fault?'asset-blocked':'normal'))
             assert.deepEqual(t.errors,[])
             assert.deepEqual(t.violations,[])
             console.log(name,lang,fault?'atlas/logo/splash blocked':'normal',ms+'ms browser',driverMs+'ms driver',JSON.stringify(resource),n+' QR decodes')
