@@ -170,7 +170,8 @@ function App() {
   }
   const en = lang === 'en',
     t = (a: string, b: string) => (en ? b : a)
-  const home = en ? '/?lang=en' : '/',
+  const classicHome = import.meta.env.MODE === 'protocol' && path === '' ? '/' : '/classic'
+  const home = en ? classicHome + '?lang=en' : classicHome,
     imp = en ? '/import?lang=en' : '/import'
   const [notice, setNotice] = useState(''),
     [manual, setManual] = useState(''),
@@ -306,7 +307,7 @@ function App() {
               {t('重新生成', 'Start again')}
             </a>
           </section>
-        ) : path === '' ? (
+        ) : path === '' || path === '/classic' ? (
           <Home {...props} />
         ) : path === '/play' ? (
           <Home {...props} />
@@ -343,6 +344,7 @@ function App() {
           {t('AI 公开协议', 'AI Protocol')} <Icon id="up" />
         </a>
         <a href={imp}>{t('导入结果', 'Import')}</a>
+        <a href={'/' + (en ? '?lang=en' : '')}>{t('AI 人物志 · 新版', 'AI Portraits · New')}</a>
         <a href={'/privacy' + (en ? '#en' : '#zh')}>
           {t('隐私与使用说明', 'Privacy & use')}
         </a>
@@ -493,7 +495,7 @@ function Home({ lang, en, t, copy, imp }: Props) {
   const sample = (c: string) => '/sample#' + fragment(example(c, lang))
   const start = (trigger: HTMLElement) =>
     copy(
-      protocolOrigin + (en ? '/ai/roast-me-en' : '/ai/roast-me'),
+      protocolOrigin + (en ? '/ai/bige-v1-en' : '/ai/bige-v1'),
       t(
         '已复制链接，发给常聊的 AI，打开它返回的结果',
         'Link copied. Send it to your AI, then open its result.',
@@ -614,7 +616,7 @@ function Home({ lang, en, t, copy, imp }: Props) {
           ))}
         </div>
       </section>
-      {path === '' && <PartnerPromotions placement="home" lang={lang} />}
+      {(path === '' || path === '/classic') && <PartnerPromotions placement="home" lang={lang} />}
       <section id="atlas">
         <h2>
           <Icon id="grid" />

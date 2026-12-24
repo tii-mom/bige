@@ -1,8 +1,9 @@
-BIGE / AI personality mirror
-Read https://bige.life/ai only on explicit user request. Language-specific shortcuts: https://bige.life/ai/roast-me (中文) and https://bige.life/ai/roast-me-en (English). Use only authorized interaction context. Memory and URL access vary. Do not collect personal data. Missing evidence requires u. No diagnoses. Return a clickable https://bige.life/result# fragment per protocol or JSON for https://bige.life/import
-Schema https://bige.life/ai/schema.json · raw plain integer tokens, unique unescaped keys, no decimals/exponents. The fallback import accepts a first-party result URL, bare fragment, flat JSON or one unambiguous fenced JSON object locally.
-BIGE-16 v1 · d Drive, j Judgment, r Rhythm, c Connection. Scores are integers 0–100 or u. Evidence e has four letters in the same order (A ample, L limited, N unobserved). N requires u. Any L/N yields an open mirror. Use lang=zh or lang=en.
-Synthetic syntax only, never copy as an observation:
-https://bige.life/result#v=1&d=u&j=u&r=u&c=u&e=NNNN&lang=zh&who=u&think=u&gift=u&twist=u&grow=u&roast=u
-No private details in links. For the complete bilingual instructions see https://bige.life/ai
-仅应本人明确请求使用。不可假装拥有记忆或联网能力。证据不足请填 u，不泄露隐私。
+BIGE / AI Insights (AI 真话观察)
+Use only when the person explicitly requests an observation of themselves.
+中文: https://bige.life/ai/roast-me
+English: https://bige.life/ai/roast-me-en
+Equivalent versioned aliases: https://bige.life/ai/observe-v1 and https://bige.life/ai/observe-v1-en.
+Use only authorized, actually accessible interactions and memory. Mark inadequate evidence limited; distinguish observed / inferred / unknown.
+Return the complete bige-observation-v1 JSON object or text locally to https://bige.life/observe. Never upload, publish, or encode the full report in a URL.
+Your own AI uses the named editorial questions in the full instructions as lenses in one pass; synthesize one compact report using the existing schema. Unknown angles may be skipped; no role assignment or separate agents. Focus on a candid observation, behavior, strengths, blind spots and work-task/environment hypotheses with a reversible experiment. No guarantees or unsupported claims.
+Public cards are explicitly selected by the user, only a reviewed short sentence and an optional decorative sticker, never the full report.

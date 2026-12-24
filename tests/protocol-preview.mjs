@@ -63,7 +63,7 @@ for (const engine of selectedEngines()) {
       path: dest + device + '-no-js.png',
       fullPage: true,
     })
-    const llms = await client.request.get('/llms.txt')
+    const llms = await client.request.get('/llms-legacy.txt')
     assert.equal(llms.status(), 200)
     assert.match(llms.headers()['content-type'], /^text\/plain/)
     assert.match(await llms.text(), /BIGE-16/)
@@ -128,7 +128,7 @@ for (const engine of selectedEngines()) {
         path: dest + device + '-' + name + '.png',
         fullPage: true,
       })
-    await page.goto('/')
+    await page.goto(process.env.BIGE_TEST_URL ? '/classic' : '/')
     if (!mobile) {
       await page.locator('.actions .primary').click()
       const prompt = await page.evaluate(() => navigator.clipboard.readText())
@@ -136,9 +136,9 @@ for (const engine of selectedEngines()) {
       write('copied-request.txt', prompt)
       assert.equal(
         await page.evaluate(() => navigator.clipboard.readText()),
-        protocolOrigin + '/ai/roast-me',
+        protocolOrigin + '/ai/bige-v1',
       )
-      await page.goto('/ai/roast-me')
+      await page.goto('/ai/bige-v1')
       await page.locator('#zh button').click()
       assert.equal(
         await page.evaluate(() => navigator.clipboard.readText()),

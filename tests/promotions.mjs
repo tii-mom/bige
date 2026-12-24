@@ -76,7 +76,7 @@ for (const [version, baseURL] of [
           for (const place of ['home', 'result']) {
             await p.goto(
               place === 'home'
-                ? '/?lang=' + lang
+                ? '/classic?lang=' + lang
                 : '/result#v=1&d=92&j=28&r=83&c=32&e=AAAA&lang=' + lang,
             )
             // WebKit same-document navigation may return before a new page

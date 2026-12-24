@@ -53,3 +53,32 @@ export const promotions: readonly Promotion[] = [
     riskNotice: { zh: '数字资产存在风险', en: 'Digital assets involve risk.' },
   },
 ]
+
+// The observation homepage has its own promotion copy. Keep existing placements,
+// disclosures and the legacy pages' copy independent of this revision.
+export const observationPromotions: readonly Promotion[] = promotions.map((item) => {
+  if (item.id === '3API') return {
+    ...item,
+    title: {
+      zh: 'DeepSeek API',
+      en: 'DeepSeek API',
+    },
+    description: {
+      zh: '多模型统一接入，一键了解配置与报价',
+      en: 'One API for multiple models. Explore setup and pricing in one click.',
+    },
+    href: 'https://3api.shop/api-relay',
+    disclosure: {
+      zh: '独立第三方服务 · 价格以实际分组报价为准',
+      en: 'Independent third-party service. Actual prices depend on the available pricing group.',
+    },
+  }
+  if (item.id === 'A9') return {
+    ...item,
+    title: {
+      zh: '创新的价格解锁机制',
+      en: 'An innovative price-unlocking mechanism',
+    },
+  }
+  return item
+})

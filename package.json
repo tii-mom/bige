@@ -13,7 +13,7 @@
     "sheet": "node scripts/sheet.mjs",
     "build:protocol": "pnpm run generate:protocol && pnpm run typecheck && vite build --mode protocol --outDir output/protocol-check/site --emptyOutDir && node scripts/routes.mjs preview",
     "generate:art": "node scripts/art.mjs",
-    "generate:protocol": "node scripts/protocol.mjs",
+    "generate:protocol": "node scripts/protocol.mjs && node scripts/portrait-protocol.mjs && node scripts/observation-protocol.mjs",
     "verify": "node scripts/verify-release.mjs",
     "verify:performance": "node scripts/verify-release.mjs --built --performance"
   },

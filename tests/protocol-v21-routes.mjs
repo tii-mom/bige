@@ -9,8 +9,7 @@ import { parseInput } from '../src/parse.ts'
 const host = 'https://bige.life'
 const routes = new Map([
   ['/ai', 'ai.html'],
-  ['/ai/roast-me', 'ai/roast-me.html'],
-  ['/ai/roast-me-en', 'ai/roast-me-en.html'],
+  ['/ai/bige-v1-en', 'ai/bige-v1-en.html'],
   ['/ai/my-card', 'ai/my-card.html'],
   ['/ai/my-five', 'ai/my-five.html'],
   ['/ai/bige-v1', 'ai/bige-v1.html'],
@@ -19,7 +18,7 @@ const routes = new Map([
     'ai/create-my-personality-card-from-our-chat-history-and-return-link.html',
   ],
   ['/ai/schema.json', 'ai/schema.json'],
-  ['/llms.txt', 'llms.txt'],
+  ['/llms-legacy.txt', 'llms-legacy.txt'],
 ])
 test('built first-party language routes and historic aliases over isolated local HTTP', async (t) => {
   const server = createServer(async (req, res) => {
@@ -48,7 +47,7 @@ test('built first-party language routes and historic aliases over isolated local
     const response = await fetch(base + path)
     assert.equal(response.status, 200, path)
     const text = await response.text()
-    if (path === '/ai/roast-me-en') {
+    if (path === '/ai/bige-v1-en') {
       assert(text.includes('<html lang="en">'))
       assert(text.includes(requestCard(host, 'en').replaceAll('&', '&amp;')))
       assert(text.includes(sampleLink(host, 'en').replaceAll('&', '&amp;')))
@@ -64,14 +63,14 @@ test('built first-party language routes and historic aliases over isolated local
       assert(
         text.includes('section id="zh"') && text.includes('section id="en"'),
       )
-    } else if (path === '/llms.txt') {
-      assert(text.includes('/ai/roast-me-en'))
+    } else if (path === '/llms-legacy.txt') {
+      assert(text.includes('/ai/bige-v1-en'))
     } else if (path.endsWith('.json')) {
       assert.equal(JSON.parse(text).title, 'BIGE v1')
     }
     seen.push(path)
   }
-  assert.equal(seen.length, 9)
+  assert.equal(seen.length, 8)
   assert.equal(parseInput(sampleLink(host, 'en')).lang, 'en')
   assert.equal(parseInput(sampleLink(host, 'zh')).lang, 'zh')
 })

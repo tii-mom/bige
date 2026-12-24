@@ -148,7 +148,7 @@ write('src/prompts.json', JSON.stringify({ zh, en }))
 write(
   'public/llms.txt',
   `BIGE / AI personality mirror
-Read https://bige.life/ai only on explicit user request. Language-specific shortcuts: https://bige.life/ai/roast-me (中文) and https://bige.life/ai/roast-me-en (English). Use only authorized interaction context. Memory and URL access vary. Do not collect personal data. Missing evidence requires u. No diagnoses. Return a clickable https://bige.life/result# fragment per protocol or JSON for https://bige.life/import
+Read https://bige.life/ai only on explicit user request. Language-specific shortcuts: https://bige.life/ai/bige-v1 (中文) and https://bige.life/ai/bige-v1-en (English). Use only authorized interaction context. Memory and URL access vary. Do not collect personal data. Missing evidence requires u. No diagnoses. Return a clickable https://bige.life/result# fragment per protocol or JSON for https://bige.life/import
 Schema https://bige.life/ai/schema.json · raw plain integer tokens, unique unescaped keys, no decimals/exponents. The fallback import accepts a first-party result URL, bare fragment, flat JSON or one unambiguous fenced JSON object locally.
 BIGE-16 v1 · d Drive, j Judgment, r Rhythm, c Connection. Scores are integers 0–100 or u. Evidence e has four letters in the same order (A ample, L limited, N unobserved). N requires u. Any L/N yields an open mirror. Use lang=zh or lang=en.
 Synthetic syntax only, never copy as an observation:
