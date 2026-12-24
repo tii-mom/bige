@@ -91,13 +91,13 @@ async function card(p, data) {
   await p.goto(url(data),{waitUntil:'domcontentloaded'})
   const poster=p.locator('.poster img')
   await poster.waitFor({state:'visible'})
-  const measured=await poster.evaluate(async im=>{await im.decode();return {ms:Math.round(performance.now()),size:[im.naturalWidth,im.naturalHeight],resource:performance.getEntriesByType('resource').filter(r=>r.name.includes('/assets/gen2-')).map(r=>({duration:Math.round(r.duration),bytes:r.transferSize}))}})
+  const measured=await poster.evaluate(async im=>{await im.decode();return {ms:Math.round(performance.now()),size:[im.naturalWidth,im.naturalHeight],network:navigator.connection?{downlink:navigator.connection.downlink,effectiveType:navigator.connection.effectiveType,saveData:navigator.connection.saveData}:null,resource:performance.getEntriesByType('resource').filter(r=>r.name.includes('/assets/gen2-')).map(r=>({duration:Math.round(r.duration),bytes:r.transferSize}))}})
   const driverMs=Date.now()-start
-  const {ms,size,resource}=measured
+  const {ms,size,resource,network}=measured
   assert.deepEqual(size,[1080,1350])
   const [download]=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name:/下载 PNG|Download PNG/}).click()])
   const buffer=readFileSync(await download.path())
-  return {buffer,ms,driverMs,resource}
+  return {buffer,ms,driverMs,resource,network}
 }
 try {
   for(const name of engineNames) {
@@ -128,6 +128,7 @@ try {
       assert.equal(assets.size,1,'same URL for all sixteen types')
       console.log(name,'18 result types; GET-only and same atlas for 16; zero atlas for OPEN/MIX')
       }
+      if(process.env.BIGE_CARDS_TIMING_ONLY!=='1') {
       for(const lang of ['zh','en']) {
         for(const fault of [false,true]) {
           const t=await createPage(browser,{fault})
@@ -143,9 +144,10 @@ try {
           } finally {await t.context.close()}
         }
       }
+      }
       const t=await createPage(browser,{delay:true})
       try {
-        const {buffer,ms,driverMs,resource}=await card(t.p,profile('BEIC'))
+        const {buffer,ms,driverMs,resource,network}=await card(t.p,profile('BEIC'))
         assert.equal(await decode(buffer),'https://bige.life')
         console.log(name,'7-second stalled atlas degraded',ms+'ms browser',driverMs+'ms driver',JSON.stringify(resource))
         assert(ms<maxMs,'stalled atlas has 5s fallback '+ms+'ms')
@@ -156,9 +158,9 @@ try {
           const cdp=await t.context.newCDPSession(t.p)
           await cdp.send('Network.enable')
           await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:75,downloadThroughput:200000,uploadThroughput:200000})
-          const {buffer,ms,driverMs,resource}=await card(t.p,profile('BEIC'))
+          const {buffer,ms,driverMs,resource,network}=await card(t.p,profile('BEIC'))
           assert.equal(await decode(buffer),'https://bige.life')
-          console.log(name,'1.6Mbps cold result',ms+'ms browser',driverMs+'ms driver',JSON.stringify(resource))
+          console.log(name,'1.6Mbps cold result',ms+'ms browser',driverMs+'ms driver',JSON.stringify(resource),JSON.stringify(network))
           assert(ms<maxMs,'1.6 Mbps cold load bounded '+ms+'ms')
         } finally {await t.context.close()}
       }

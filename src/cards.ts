@@ -8,6 +8,17 @@ export const origin = 'https://bige.life'
 // Keep only successfully decoded resources, so retry can improve a fallback.
 const cache = new Map<string, HTMLImageElement>()
 const defaultImageTimeout = 5000
+// A browser hint is only used locally. Do not send it, persist it or
+// require support: a caller can always explicitly request a full retry.
+function initialImageTimeout() {
+  const connection = (navigator as Navigator & {
+    connection?: { effectiveType?: string; downlink?: number; saveData?: boolean }
+  }).connection
+  return connection &&
+    (connection.saveData || ['slow-2g', '2g', '3g'].includes(connection.effectiveType ?? '') ||
+      (typeof connection.downlink === 'number' && connection.downlink <= 2))
+      ? 1800 : defaultImageTimeout
+}
 function assertActive(signal?: AbortSignal) {
   if (signal?.aborted) throw new DOMException('Rendering cancelled', 'AbortError')
 }
@@ -145,7 +156,7 @@ export async function render(p: Profile, opts: Options) {
   const code = classify(p),
     role = roles[code],
     en = p.lang === 'en'
-  const timeout = Math.max(250, Math.min(6500, opts.imageTimeoutMs ?? defaultImageTimeout))
+  const timeout = Math.max(250, Math.min(6500, opts.imageTimeoutMs ?? initialImageTimeout()))
   let artDegraded = false
   const [art, logo, splash] = await Promise.all([
     character(code, opts.signal, timeout, () => { artDegraded = true }),
