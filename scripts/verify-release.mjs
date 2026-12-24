@@ -32,7 +32,20 @@ let live, off, offdir
 try {
   if (!process.argv.includes('--built')) await run('pnpm',['run','build'])
   if(!performanceOnly) await run('pnpm',['test'])
-  live = await staticQA(resolve('dist'))
+  // Match the separately measured Mac gzip lab profile by default for
+  // the strict performance target; retain identity transfer as an explicit
+  // stress profile without relaxing any timing/network thresholds.
+  const gzip = performanceOnly && !process.argv.includes('--identity')
+  live = await staticQA(resolve('dist'), { gzip })
+  emit('Lab HTTP transfer profile: '+(gzip?'negotiated gzip (production compression not asserted)':'identity (no compression)')+'\n')
+  if (gzip) {
+    const html = readFileSync(resolve('dist/index.html'),'utf8')
+    const asset = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
+    if (!asset) throw Error('Could not locate built entry JS for transfer profile')
+    const head = await fetch(live.url+asset,{method:'HEAD',headers:{'Accept-Encoding':'gzip'}})
+    if (head.headers.get('content-encoding') !== 'gzip') throw Error('Lab gzip negotiation failed')
+    emit('Entry JS content-encoding: gzip; transferred bytes: '+head.headers.get('content-length')+'\n')
+  }
   fixture.BIGE_TEST_URL = live.url
   emit('Local synthetic fixture '+live.url+'; engines '+engines.join(',')+'\n')
   if(performanceOnly){

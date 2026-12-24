@@ -3,8 +3,10 @@
 import { createServer } from 'node:http'
 import { readFileSync, existsSync, statSync } from 'node:fs'
 import { resolve, extname, sep } from 'node:path'
+import { gzipSync } from 'node:zlib'
 const types = { '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.txt':'text/plain; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.woff2':'font/woff2' }
-export async function staticQA(root) {
+export async function staticQA(root, { gzip = false } = {}) {
+  const compressed = new Map()
   root = resolve(root)
   const rules = []
   for (const line of readFileSync(resolve(root,'_headers'),'utf8').split(/\r?\n/)) {
@@ -30,7 +32,21 @@ export async function staticQA(root) {
       const body = file ?? resolve(root,'404.html')
       res.statusCode = file ? 200 : 404
       res.setHeader('Content-Type',types[extname(body)] ?? 'application/octet-stream')
-      res.end(req.method === 'HEAD' ? undefined : readFileSync(body))
+      // Optional lab profile emulates negotiated HTTP compression, not
+      // a claim about the current production cache/encoding. PNG/WebP/etc
+      // are not recompressed. Default functional profile remains identity.
+      const canGzip = gzip && /\.(js|css|html|txt|json|svg)$/.test(body)
+      const acceptsGzip = String(req.headers['accept-encoding'] ?? '').split(',').some(token => {
+        const [encoding, ...params] = token.trim().toLowerCase().split(';')
+        return encoding === 'gzip' && !params.some(p => /^\s*q\s*=\s*0(?:\.0*)?\s*$/.test(p))
+      })
+      if (canGzip) res.setHeader('Vary','Accept-Encoding')
+      if (canGzip && acceptsGzip) {
+        if (!compressed.has(body)) compressed.set(body,gzipSync(readFileSync(body)))
+        res.setHeader('Content-Encoding','gzip')
+        res.setHeader('Content-Length',compressed.get(body).length)
+        res.end(req.method === 'HEAD' ? undefined : compressed.get(body))
+      } else res.end(req.method === 'HEAD' ? undefined : readFileSync(body))
     } catch { res.writeHead(404).end() }
   })
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)})
