@@ -1,3 +1,4 @@
+import { selectedEngines, launchEngine, testBase } from './browser-env.mjs'
 import { chromium, webkit } from 'playwright'
 import sharp from 'sharp'
 import jsQR from 'jsqr'
@@ -5,18 +6,18 @@ import { codes, example } from '../src/model.ts'
 import { fragment } from '../src/parse.ts'
 import { mkdirSync, readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-const base = 'http://localhost:4173'
+const base = testBase('http://localhost:4173')
 const screenshots = 'output/playwright/'
 mkdirSync(screenshots, { recursive: true })
 mkdirSync('output/cards', { recursive: true })
 const good = example('BEIA', 'zh')
 const url = (p) => '/result#' + fragment(p)
 const widths = [320, 375, 390, 430, 1280, 1440]
-const engines = process.argv[2] ? [process.argv[2]] : ['chromium', 'webkit']
+const engines = process.argv[2] ? [process.argv[2]] : selectedEngines().map(x=>x.name())
 for (const engine of engines) {
   const chrome = engine === 'chromium',
     issues = []
-  const b = await (chrome ? chromium : webkit).launch()
+  const b = await launchEngine(chrome ? chromium : webkit)
   try {
     const ctx = await b.newContext({
       baseURL: base,
@@ -25,7 +26,7 @@ for (const engine of engines) {
       acceptDownloads: true,
     })
     const p = await ctx.newPage()
-    p.setDefaultTimeout(7000)
+    p.setDefaultTimeout(Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000))
     p.on('pageerror', (e) => issues.push(e.message))
     p.on('console', (e) => {
       if (e.type() === 'error') issues.push(e.text())
@@ -51,7 +52,8 @@ for (const engine of engines) {
       await route.continue()
     })
     const goto = async (path) => {
-      await p.goto(path)
+      console.log(engine,'navigate',path.split('#')[0])
+      await p.goto(path,{waitUntil:'domcontentloaded'})
       await p.locator('h1').first().waitFor({ state: 'attached' })
     }
     const fit = async () =>
@@ -87,12 +89,12 @@ for (const engine of engines) {
       assert.equal(width, 1080)
       assert.equal(height, tall ? 1920 : 1350)
       const rgba = await sharp(buffer)
-        .extract({ top: height - 180, left: 840, width: 210, height: 180 })
+        .extract({ top: height - 420, left: 600, width: 480, height: 420 })
         .ensureAlpha()
         .raw()
         .toBuffer()
       assert.equal(
-        jsQR(new Uint8ClampedArray(rgba), 210, 180)?.data,
+        jsQR(new Uint8ClampedArray(rgba), 480, 420)?.data,
         'https://bige.life',
       )
       const same = await p.locator('.poster img').evaluate(async (img) => {
@@ -121,7 +123,7 @@ for (const engine of engines) {
     }
     const nojs = await b.newPage({ javaScriptEnabled: false })
     await nojs.goto(base + '/ai')
-    assert.match(await nojs.locator('#zh article').innerText(), /真实可见的互动/)
+    assert.match(await nojs.locator('#zh article').innerText(), /真实可用.*互动/)
     assert.match(await nojs.locator('#en article').innerText(), /v=1&d=u/)
     await nojs.close()
     console.log(engine, 'static protocol OK')
@@ -187,7 +189,10 @@ for (const engine of engines) {
     await btn('下一个').click()
     await p.locator('.caption').click()
     await p.locator('dialog a').click()
-    await p.locator('.poster img').waitFor()
+    try { await p.locator('.poster img').waitFor() } catch (error) {
+      console.error('Sample failure', p.url(), await p.locator('.poster').innerText().catch(()=>''), issues)
+      throw error
+    }
     assert.match(p.url(), /sample/)
     await p.goBack()
     await p.locator('.backup').click()

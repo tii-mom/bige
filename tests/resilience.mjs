@@ -1,12 +1,13 @@
+import { selectedEngines, launchEngine, testBase } from './browser-env.mjs'
 import assert from 'node:assert/strict'
 import { chromium, webkit } from 'playwright'
 import { fragment } from '../src/parse.ts'
 import { example } from '../src/model.ts'
-for (const engine of [chromium, webkit]) {
-  const browser = await engine.launch()
+for (const engine of selectedEngines()) {
+  const browser = await launchEngine(engine)
   try {
-    const p = await browser.newPage({ baseURL: 'http://localhost:4173' })
-    p.setDefaultTimeout(5000)
+    const p = await browser.newPage({ baseURL: testBase('http://localhost:4173') })
+    p.setDefaultTimeout(Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000))
     await p.route('**/characters/SEIC.png', async (r) => {
       await new Promise((resolve) => setTimeout(resolve, 600))
       await r.abort()

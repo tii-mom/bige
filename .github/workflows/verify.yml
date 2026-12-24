@@ -1,0 +1,35 @@
+name: Candidate verification
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - id: functional
+        run: pnpm run verify
+      - if: always() && steps.functional.outcome != 'skipped'
+        run: git diff --exit-code
+      - name: Strict 1.6Mbps performance target (independent from functional gate)
+        if: always() && steps.functional.outcome != 'skipped'
+        run: pnpm run verify:performance
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bige-local-verification
+          path: output/review/

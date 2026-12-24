@@ -580,3 +580,149 @@ footer :focus-visible {
   .apply label {font-size:14px;gap:5px}
   .apply-body p {font-size:13px;margin-bottom:12px}
 }
+
+/* V2.1: concise, responsive guide and privacy controls, existing visual language. */
+.quick-steps {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 750;
+}
+.quick-steps li + li::before {
+  content: "→";
+  margin-inline-end: 8px;
+}
+.modal-title {
+  margin: 0 44px 12px 0;
+}
+.modal-title + p {
+  margin-block-end: 12px;
+  line-height: 1.6;
+}
+.preview-controls {
+  display: grid;
+  gap: 5px;
+  align-items: start;
+}
+.caption-preview {
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+.preview-controls .link {
+  justify-self: start;
+  min-height: 44px;
+}
+.reading > small {
+  display: block;
+  margin-top: 7px;
+}
+.result-continue {
+  display: flex;
+  width: fit-content;
+  margin-block: 14px;
+}
+.result-next,
+.clear-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-block: 20px;
+}
+.poster > [role="status"] {
+  text-align: center;
+  padding: 16px;
+}
+@media (max-width: 760px) {
+  .quick-steps {
+    justify-content: center;
+    font-size: 12px;
+  }
+  .result-continue {
+    width: 100%;
+  }
+  .modal-title {
+    font-size: clamp(20px, 6vw, 28px);
+  }
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.poster-wait { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 16px; }
+.render-recovery { margin: 10px 0; padding: 10px 14px; border: 1px solid var(--ink); border-radius: 8px; }
+.render-recovery p { font-size: 13px; line-height: 1.5; }
+.render-recovery .link { min-height: 44px; }
+
+/* V2.2: optional local playbook, folded by default. */
+.ai-methods {
+  margin-block: 18px;
+  padding: 0 16px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.ai-methods summary {
+  cursor: pointer;
+  padding-block: 14px;
+  font-weight: 900;
+  line-height: 1.5;
+  min-height: 44px;
+}
+.ai-methods summary small { display: block; color: var(--grey); font-weight: 600; }
+.ai-methods-note { margin-block: 12px; font-size: 14px; line-height: 1.6; }
+.ai-methods-list { list-style: none; padding: 0; margin: 0; }
+.ai-methods-list li { border-top: 1px solid var(--border); padding-block: 12px; }
+.ai-methods-list h3 { font-size: 18px; margin-block: 0 6px; }
+.ai-methods-list p, .ai-methods-list blockquote { line-height: 1.6; overflow-wrap: anywhere; }
+.ai-methods-list blockquote { margin: 10px 0 0; padding: 8px 12px; border-left: 4px solid var(--violet); background: #f2efff; font-size: 14px; }
+.ai-methods-list button { margin-block-start: 4px; }
+
+/* V2.3: voluntary hidden badge disclosure, never included on the exported poster. */
+.hidden-badge {
+  margin-block: 18px;
+  padding: 0 16px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.hidden-badge summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 14px;
+  font-weight: 900;
+  line-height: 1.5;
+}
+.hidden-badge summary small { display: block; color: var(--grey); font-weight: 600; }
+.hidden-badge-body { padding-block-end: 14px; }
+.hidden-badge-body h3 {
+  font-size: clamp(20px, 4.8vw, 26px);
+  background: var(--acid);
+  width: fit-content;
+  padding: 3px 9px;
+  margin: 2px 0 10px;
+}
+.hidden-badge-body p { margin-block: 8px; line-height: 1.6; overflow-wrap: anywhere; }
+.badge-combination { font-variant-numeric: tabular-nums; font-weight: 700; }
+.badge-caveat, .hidden-badge-body small { color: var(--grey); font-size: 14px; }
+.badge-discovery { padding: 12px 0 0; }
+.badge-discovery > small { display: inline-block; font-size: 12px; font-weight: 800; color: var(--grey); }
+.badge-discovery h3 {
+  width: fit-content; font-size: clamp(19px, 4.4vw, 24px);
+  background: var(--acid); padding: 3px 9px; margin: 5px 0 6px;
+}
+.badge-discovery .badge-combination { font-size: 13px; line-height: 1.6; margin-block: 6px; overflow-wrap: anywhere; }
+.hidden-badge summary { padding-block: 10px; }
+.hidden-badge summary small { display: inline; margin-inline-start: 8px; }
+.badge-poster-choice { display: flex; align-items: flex-start; gap: 8px; min-height: 44px; padding-block: 10px; font-weight: 650; line-height: 1.5; cursor: pointer; }
+.badge-poster-choice input { flex: 0 0 auto; width: 20px; height: 20px; accent-color: var(--violet); margin: 2px 0 0; }

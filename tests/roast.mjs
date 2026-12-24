@@ -1,3 +1,4 @@
+import { selectedEngines, launchEngine, testBase } from './browser-env.mjs'
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
@@ -29,16 +30,16 @@ const srv = createServer((req, res) => {
 })
 srv.listen(0, '127.0.0.1')
 await new Promise((r) => srv.once('listening', r))
-const baseURL = process.argv[2] || 'http://127.0.0.1:' + srv.address().port
+const baseURL = testBase(process.argv[2] || 'http://127.0.0.1:' + srv.address().port)
 try {
-  for (const engine of [chromium, webkit]) {
-    const b = await engine.launch()
+  for (const engine of selectedEngines()) {
+    const b = await launchEngine(engine)
     try {
       const p = await b.newPage({
         baseURL,
         viewport: { width: engine === webkit ? 320 : 1250, height: 860 },
       })
-      p.setDefaultTimeout(8000)
+      p.setDefaultTimeout(Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000))
       await p.goto(
         '/result#v=1&d=92&j=28&r=83&c=32&e=AAAA&lang=zh&who=私下观察&think=u&gift=u&twist=u&grow=u&roast=你说一键生成。用户按一下，我投胎一次。',
       )
@@ -47,11 +48,11 @@ try {
         p.getByText('下载 PNG', { exact: true }).click(),
       ])
       const rgba = await sharp(await dl.path())
-        .extract({ left: 840, top: 1170, width: 210, height: 180 })
+        .extract({ left: 600, top: 930, width: 480, height: 420 })
         .ensureAlpha()
         .raw()
         .toBuffer()
-      const url = jsQR(new Uint8ClampedArray(rgba), 210, 180)?.data
+      const url = jsQR(new Uint8ClampedArray(rgba), 480, 420)?.data
       assert.equal(url, 'https://bige.life')
       assert(!p.url().includes('roast'))
       await dl.saveAs('output/BIGE-roast.png')

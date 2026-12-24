@@ -3,12 +3,15 @@ const fail = (s = 'fields'): never => {
   throw Error(s)
 }
 const score = /^(?:100|[1-9]?\d|u)$/
+// This exact pattern is also emitted by the JSON Schema generator. Text is
+// intentionally restrictive; it is not semantic PII detection.
+export const safeTextPattern = String.raw`^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?!.*[wW][wW][wW]\.)(?! +$)[\p{L}\p{M}\p{N} ，。！？、：；“”‘’（）《》…—,.!?'"():;\-]+(?![\s\S])`
+const safeText = new RegExp(safeTextPattern, 'u')
 export const safe = (s: string, max = 56) =>
   typeof s === 'string' &&
   !!s.trim() &&
   [...s].length <= max &&
-  /^[\p{L}\p{M}\p{N} ，。！？、：；“”‘’（）《》…—,.!?'"():;\-]+$/u.test(s) &&
-  !/(?:\d[ -]?){6}|[a-z0-9]\.[a-z]{2}|https?:|www\./i.test(s)
+  safeText.test(s)
 function check(obj: Record<string, unknown>): Profile {
   if (obj.v !== 1) fail('version')
   if (
@@ -60,7 +63,7 @@ export function parse(raw: string, json = false) {
       const [k, v, ...extra] = part.split('=')
       if (!v || extra.length || !allowed.includes(k) || k in obj) fail()
       if (k === 'roast' || notes.some((n) => n === k)) {
-        obj[k] = decodeURIComponent(v)
+        obj[k] = decodeURIComponent(v.replaceAll('+', ' '))
       } else if (k === 'line') {
         if (!/^(?:[A-Za-z0-9_.!~*'()-]|%[\da-fA-F]{2})+$/.test(v)) fail('line')
         obj[k] = decodeURIComponent(v)
@@ -73,6 +76,85 @@ export function parse(raw: string, json = false) {
   }
   return check(obj)
 }
+// Public, fixed first-party origins only. The preview host is only accepted
+// by an explicitly preview-mode caller. Parsing is entirely local.
+const productionOrigin = 'https://bige.life'
+const wwwOrigin = 'https://www.bige.life'
+const previewOrigin = 'https://protocol-v1.bige-life.pages.dev'
+const knownSources = new Set(['chatgpt.com', 'gemini.google.com', 'claude.ai'])
+export function validateResultQuery(search = '') {
+  if (!search) return
+  if (search.length > 120 || !search.startsWith('?')) fail()
+  const seen = new Set<string>()
+  for (const part of search.slice(1).split('&')) {
+    const [key, value, ...extra] = part.split('=')
+    if (!value || extra.length || seen.has(key)) fail()
+    if (
+      (key === 'utm_source' && knownSources.has(value)) ||
+      (key === 'utm_medium' && value === 'referral')
+    ) {
+      seen.add(key)
+    } else fail()
+  }
+  if (!seen.has('utm_source')) fail()
+}
+export function parseResultLocation(hash: string, search = '') {
+  validateResultQuery(search)
+  return parse(hash.startsWith('#') ? hash.slice(1) : hash)
+}
+export function parseInput(raw: string, expectedOrigin = productionOrigin) {
+  if (typeof raw !== 'string' || !raw || raw.length > 4096) fail('size')
+  const trimmed = raw.trim()
+  // A single direct Markdown link is accepted as a convenience; its label
+  // is never rendered or stored, and the URL still passes the same gate.
+  const markdown = /^\[[^\[\]\r\n]{1,80}\]\((https:\/\/[^\r\n]+)\)$/u.exec(
+    trimmed,
+  )
+  const clean = markdown?.[1] ?? trimmed
+  if (clean.startsWith('{')) return parse(clean, true)
+  // A single fenced JSON block is a common AI response. Optional surrounding
+  // prose must not contain another object, code block, or a second link.
+  const fenced = [...clean.matchAll(/```(?:json)?[ \t]*\r?\n?([\s\S]*?)```/gi)]
+  if (fenced.length) {
+    if (fenced.length !== 1) fail()
+    const [m] = fenced
+    const before = clean.slice(0, m.index)
+    const after = clean.slice((m.index ?? 0) + m[0].length)
+    if (/[{}`]|https?:|www\./i.test(before + after)) fail()
+    return parse(m[1].trim(), true)
+  }
+  // No external fetch, redirect, alternate origin, embedded credentials,
+  // encoded path tricks, or multiple URLs. URL's parser may canonicalize
+  // the path, so we check the original prefix as well as the parsed fields.
+  if (/^https?:/i.test(clean)) {
+    const match = /^https:\/\/([^/?#]+)(\/result\/?)(?:\?[^#]*)?#.+$/u.exec(
+      clean,
+    )
+    const authority = match?.[1] ?? fail()
+    if (/[\u0000-\u0020\u007f]/u.test(clean)) fail()
+    const url = new URL(clean)
+    const origins =
+      expectedOrigin === previewOrigin
+        ? [productionOrigin, wwwOrigin, previewOrigin]
+        : [productionOrigin, wwwOrigin]
+    if (
+      url.protocol !== 'https:' ||
+      !origins.includes(url.origin) ||
+      url.username ||
+      url.password ||
+      !origins.some((o) => authority === new URL(o).host) ||
+      !['/result', '/result/'].includes(url.pathname)
+    )
+      fail()
+    return parseResultLocation(url.hash, url.search)
+  }
+  return parseResultLocation(clean)
+}
+// Historical line fields remain parseable, but must not appear on a poster
+// claiming to have no observed evidence. The UI redacts line from the URL.
+export const publicLegacyLine = (p: Profile) =>
+  p.e === 'NNNN' ? '' : (p.line ?? '')
+
 export function fragment(p: Profile) {
   return Object.entries(p)
     .map(([k, v]) => k + '=' + encodeURIComponent(v))

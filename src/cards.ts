@@ -1,43 +1,132 @@
 import QRCode from 'qrcode'
-import atlas from "./gen2.webp"
+import atlas from './gen2.webp'
+import fallbackAtlas from './gen2-fallback.webp?inline'
+import vectors from './vectors.json'
+import { badgeFor } from './badges.ts'
 import { codes, classify, roles, keys, axes, type Profile } from './model.ts'
 export const origin = 'https://bige.life'
-const cache = new Map<string, Promise<HTMLImageElement>>()
-function picture(src: string) {
-  if (!cache.has(src))
-    cache.set(
-      src,
-      new Promise((resolve, reject) => {
-        const img = new Image()
-        img.onload = () => resolve(img)
-        img.onerror = () => {
-          cache.delete(src)
-          reject(Error('image'))
-        }
-        img.src = src
-      }),
-    )
-  return cache.get(src)!
+
+// Keep only successfully decoded resources, so retry can improve a fallback.
+const cache = new Map<string, HTMLImageElement>()
+const defaultImageTimeout = 5000
+// A browser hint is only used locally. Do not send it, persist it or
+// require support: a caller can always explicitly request a full retry.
+function initialImageTimeout() {
+  const connection = (navigator as Navigator & {
+    connection?: { effectiveType?: string; downlink?: number; saveData?: boolean }
+  }).connection
+  return connection &&
+    (connection.saveData || ['slow-2g', '2g', '3g'].includes(connection.effectiveType ?? '') ||
+      (typeof connection.downlink === 'number' && connection.downlink <= 2))
+      ? 1800 : defaultImageTimeout
 }
-// One fixed bundle for every result. No type-specific HTTP request.
-import vectors from './vectors.json'
+function assertActive(signal?: AbortSignal) {
+  if (signal?.aborted) throw new DOMException('Rendering cancelled', 'AbortError')
+}
+function picture(src: string, signal?: AbortSignal, timeout = defaultImageTimeout) {
+  assertActive(signal)
+  const cached = cache.get(src)
+  if (cached) return Promise.resolve(cached)
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image()
+    let finished = false
+    const finish = (error?: Error) => {
+      if (finished) return
+      finished = true
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', abort)
+      img.onload = img.onerror = null
+      if (error) {
+        img.removeAttribute('src')
+        reject(error)
+      } else {
+        cache.set(src, img)
+        resolve(img)
+      }
+    }
+    const abort = () => finish(new DOMException('Rendering cancelled', 'AbortError'))
+    const timer = window.setTimeout(() => finish(Error('image timeout')), timeout)
+    img.onload = () =>
+      img.naturalWidth > 0 && img.naturalHeight > 0 ? finish() : finish(Error('image'))
+    img.onerror = () => finish(Error('image'))
+    signal?.addEventListener('abort', abort, { once: true })
+    if (signal?.aborted) abort()
+    else img.src = src
+  })
+}
+async function optionalPicture(src: string, signal?: AbortSignal, timeout = defaultImageTimeout) {
+  try {
+    return await picture(src, signal, timeout)
+  } catch {
+    assertActive(signal)
+    return null
+  }
+}
+
+// The network footprint is independent of the selected one of sixteen types.
+// OPEN/MIX use the two existing inline vectors without ever requesting an atlas.
 let last: { code: string; canvas: HTMLCanvasElement } | undefined
-async function character(code: string) {
-  if (last?.code === code) return last.canvas
-  const sheet = await picture(atlas)
-  const index = codes.indexOf(code)
+function cutTile(sheet: HTMLImageElement, index: number) {
+  const side = Math.floor(sheet.naturalWidth / 4)
+  if (side < 32 || sheet.naturalHeight !== sheet.naturalWidth || side * 4 !== sheet.naturalWidth)
+    throw Error('atlas dimensions')
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 1500
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  canvas.width = canvas.height = side
+  const ctx = canvas.getContext('2d')!
+  ctx.drawImage(sheet, index % 4 * side, Math.floor(index / 4) * side, side, side, 0, 0, side, side)
+  return canvas
+}
+function emergencyArt(code: string) {
+  // Used only if even the inline image cannot decode. Keep the silhouette
+  // recognisable and the card's actual type legible; never use a wrong type's art.
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 512
+  const ctx = canvas.getContext('2d')!
+  ctx.lineWidth = 20
+  ctx.strokeStyle = '#14121b'
+  ctx.fillStyle = '#deff19'
+  ctx.beginPath()
+  ctx.arc(256, 245, 172, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.stroke()
+  ctx.fillStyle = '#14121b'
+  ctx.font = '950 72px Arial,sans-serif'
+  ctx.textAlign = 'center'
+  ctx.fillText(code, 256, 271)
+  return canvas
+}
+async function character(code: string, signal?: AbortSignal, timeout = defaultImageTimeout, degraded = () => {}) {
+  assertActive(signal)
+  if (last?.code === code) return last.canvas
+  const index = codes.indexOf(code)
   if (index >= 0) {
-    const side = sheet.naturalWidth / 4
-    ctx.drawImage(sheet, index % 4 * side, Math.floor(index / 4) * side, side, side, 0, 0, 1500, 1500)
-    last = {code, canvas}
-    return canvas
+    try {
+      const result = cutTile(await picture(atlas, signal, timeout), index)
+      assertActive(signal)
+      last = { code, canvas: result }
+      return result
+    } catch {
+      assertActive(signal)
+      degraded()
+      // This is embedded in the JS bundle: no type-specific or fallback network request.
+      try {
+        return cutTile(await picture(fallbackAtlas, signal, 700), index)
+      } catch {
+        assertActive(signal)
+        return emergencyArt(code)
+      }
+    }
   }
   const svg = vectors[code as keyof typeof vectors]
-  ctx.drawImage(await picture('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)), 0, 0)
-  const bitmap = ctx.getImageData(0, 0, 1500, 1500)
+  if (!svg) { degraded(); return emergencyArt(code) }
+  const image = await optionalPicture(
+    'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), signal, 700)
+  if (!image) { degraded(); return emergencyArt(code) }
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 944
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(image, 0, 0, 944, 944)
+  const bitmap = ctx.getImageData(0, 0, 944, 944)
   const data = bitmap.data
   // Seeded paper grain remains fixed across changes in aspect ratio and text.
   let seed = 141
@@ -58,16 +147,29 @@ export type Options = {
   showAxes: boolean
   name: string
   line: string
+  /** Explicit opt-in only; eligibility and all public text are derived locally. */
+  showSpecialBadge?: boolean
+  signal?: AbortSignal
+  /** Allows the current preview to disclose a successful simplified render. */
+  onFallback?: (kind: 'art' | 'logo' | 'splash') => void
+  /** Shorter test / caller budget; network images fall back rather than hanging. */
+  imageTimeoutMs?: number
 }
 export async function render(p: Profile, opts: Options) {
   const code = classify(p),
     role = roles[code],
     en = p.lang === 'en'
+  const timeout = Math.max(250, Math.min(6500, opts.imageTimeoutMs ?? initialImageTimeout()))
+  let artDegraded = false
   const [art, logo, splash] = await Promise.all([
-    character(code),
-    picture('/gen2/logo.svg'),
-    picture('/splash.svg').catch(() => null),
+    character(code, opts.signal, timeout, () => { artDegraded = true }),
+    optionalPicture('/gen2/logo.svg', opts.signal, timeout),
+    optionalPicture('/splash.svg', opts.signal, timeout),
   ])
+  assertActive(opts.signal)
+  if (artDegraded) opts.onFallback?.('art')
+  if (!logo) opts.onFallback?.('logo')
+  if (!splash) opts.onFallback?.('splash')
   const canvas = document.createElement('canvas')
   const H = (canvas.height = opts.tall ? 1920 : 1350)
   canvas.width = 1080
@@ -76,7 +178,7 @@ export async function render(p: Profile, opts: Options) {
     acid = '#deff19',
     pink = '#ff378b',
     aqua = '#22f3df'
-  const roast = p.roast && p.roast !== 'u' ? p.roast : ''
+  const roast = p.e !== 'NNNN' && p.roast && p.roast !== 'u' ? p.roast : ''
   const sample = location.pathname.startsWith('/sample')
   ctx.imageSmoothingQuality = 'high'
   ctx.lineJoin = 'round'
@@ -99,7 +201,19 @@ export async function render(p: Profile, opts: Options) {
     ctx.fillText(s, x, y)
   }
 
-  const bottom = H - 180
+  // A true four-module quiet zone and large modules survive phone previews.
+  const qr = QRCode.create(en ? origin + '/?lang=en' : origin, {
+    errorCorrectionLevel: 'M',
+    // The static Chinese home URL's automatic mask 2 was independently
+    // unreadable on full-poster Ubuntu WebKit JPEG 390/q75 twice. Standard
+    // mask 0 fixes that exact synthetic image without changing its payload,
+    // correction level, modules, quiet zone, or any surrounding artwork.
+    maskPattern: en ? undefined : 0,
+  }).modules
+  const q = 9
+  const qrSize = (qr.size + 8) * q
+  const footerHeight = Math.max(280, qrSize + 32)
+  const bottom = H - footerHeight
   const punch = roast || (opts.showLine ? opts.line : '')
   const rows: string[] = []
   const chars = [...punch]
@@ -204,7 +318,11 @@ export async function render(p: Profile, opts: Options) {
   tilted(42, 48, -0.055, () => {
     rect(ink, -5, -12, 256, 102)
     rect('white', -11, -20, 256, 102)
-    ctx.drawImage(logo, 7, -1, 216, 69)
+    if (logo) ctx.drawImage(logo, 7, -1, 216, 69)
+    else {
+      ctx.fillStyle = ink
+      text('BIGE', 113, 57, 72, 950, 'center', 210)
+    }
   })
   tilted(1018, 102, 0.055, () => {
     rect(ink, -298, -78, 310, 104)
@@ -287,42 +405,53 @@ export async function render(p: Profile, opts: Options) {
         ctx.fillRect(x, bottom - 43, 218, 7)
       })
   }
-  rect(ink, 0, bottom, 1080, 180)
+  // Both text and QR live in the footer, outside the hook/punchline area.
+  rect(ink, 0, bottom, 1080, footerHeight)
   rect('#494553', 54, bottom, 972, 2)
+  const qrX = 1020 - qrSize
+  const qrY = bottom + Math.floor((footerHeight - qrSize) / 2)
+  const brandWidth = qrX - 90
   ctx.fillStyle = acid
-  text('bige.life', 54, H - 72, 54, 950)
+  text('bige.life', 54, bottom + 110, 66, 950, 'left', brandWidth)
   ctx.fillStyle = 'white'
   text(
     en ? 'What would your AI say?' : '你的 AI 又忍了你多久？',
-    308,
-    H - 75,
-    35,
-    700,
-    'left',
-    525,
+    54, bottom + 188, 44, 700, 'left', brandWidth,
   )
-  const qr = QRCode.create(origin, {
-    errorCorrectionLevel: 'M',
-  }).modules
-  const q = 4
+  // Reuse the otherwise empty part of the left brand strip. No layout
+  // shift, no extra network/QR data, and no text from any user profile notes.
+  if (opts.showSpecialBadge === true && !sample) {
+    const badge = badgeFor(p, p.lang)
+    const math = badge?.combination
+    if (badge && badge.id !== 'mystery' && math) {
+      const percent = math.percent.toFixed(badge.id === 'schrodinger' ? 4 : 5)
+      rect('#ba99ff', 54, bottom + 215, 7, 44)
+      ctx.fillStyle = '#e7e2f0'
+      text(badge.label, 78, bottom + 248, 35, 800, 'left', brandWidth - 24)
+      ctx.fillStyle = '#e7e2f0'
+      text(
+        '≈' + percent + '% ' + (en ? 'BIGE score combos, not population %' : 'BIGE评分组合，非人口占比'),
+        54, bottom + 294, 33, 700, 'left', brandWidth,
+      )
+    }
+  }
   ctx.fillStyle = '#fff'
-  ctx.fillRect(
-    1020 - (qr.size + 8) * q,
-    H - 90 - (qr.size + 8) * 2,
-    (qr.size + 8) * q,
-    (qr.size + 8) * q,
-  )
+  ctx.fillRect(qrX, qrY, qrSize, qrSize)
   ctx.fillStyle = ink
   for (let r = 0; r < qr.size; r++)
     for (let c = 0; c < qr.size; c++)
       if (qr.get(r, c))
-        ctx.fillRect(
-          1020 - (qr.size + 4 - c) * q,
-          H - 90 - qr.size * 2 + r * q,
-          q,
-          q,
-        )
+        ctx.fillRect(qrX + (c + 4) * q, qrY + (r + 4) * q, q, q)
+  assertActive(opts.signal)
   return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(Error('PNG'))), 'image/png'),
+    canvas.toBlob((b) => {
+      try {
+        assertActive(opts.signal)
+        if (b) resolve(b)
+        else reject(Error('PNG'))
+      } catch (error) {
+        reject(error)
+      }
+    }, 'image/png'),
   )
 }

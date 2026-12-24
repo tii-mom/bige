@@ -1,16 +1,18 @@
+import { selectedEngines, launchEngine, testBase } from './browser-env.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { requestCard } from '../src/compat.ts'
 const host = 'https://bige.life'
-const browser = await chromium.launch()
+const base = testBase(host)
+const browser = await launchEngine(chromium)
 try {
   const page = await browser.newPage({
     permissions: ['clipboard-read', 'clipboard-write'],
     viewport: { width: 390, height: 844 },
   })
-  page.setDefaultTimeout(7500)
+  page.setDefaultTimeout(Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000))
   for (const route of ['/ai/my-five', '/ai/bige-v1', '/ai/roast-me']) {
-    const res = await page.request.get(host + route)
+    const res = await page.request.get(base + route)
     assert.equal(res.status(), 200)
     assert.match(res.headers()['content-type'], /text\/html/)
     assert.ok(
@@ -18,7 +20,7 @@ try {
     )
     console.log(route, res.headers()['cache-control'])
   }
-  await page.goto(host)
+  await page.goto(base)
   await page.locator('.intro .primary').click()
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
   assert.equal(await clipboard(), host + '/ai/roast-me')

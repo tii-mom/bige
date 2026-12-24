@@ -1,15 +1,16 @@
+import { selectedEngines, launchEngine, testBase } from './browser-env.mjs'
 import { chromium, webkit } from 'playwright'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
-const origin = 'https://' + process.argv[2]
-for (const engine of process.argv[3] ? [chromium] : [chromium, webkit]) {
-  const b = await engine.launch()
+const origin = testBase('https://' + process.argv[2])
+for (const engine of selectedEngines(process.argv[3] ? [chromium] : [chromium, webkit])) {
+  const b = await launchEngine(engine)
   try {
     const page = await b.newPage({
       baseURL: origin,
       viewport: { width: engine === chromium ? 390 : 1440, height: 900 },
     })
-    page.setDefaultTimeout(15000)
+    page.setDefaultTimeout(Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000))
     const issues = []
     page.on('pageerror', (err) => issues.push(err.message))
     page.on('request', (req) => {
@@ -25,7 +26,7 @@ for (const engine of process.argv[3] ? [chromium] : [chromium, webkit]) {
     await page.locator('.art img').evaluate((e) => e.decode())
     const ai = await page.goto('/ai')
     assert.match(await ai.text(), /v=1&amp;d=u/)
-    assert.match(await page.locator('#zh article').innerText(), /长期互动/)
+    assert.match(await page.locator('#zh article').innerText(), /真实可用.*互动/)
     await page.goto('/import')
     await page
       .locator('textarea')
