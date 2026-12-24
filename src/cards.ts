@@ -83,7 +83,7 @@ function emergencyArt(code: string) {
   ctx.fillText(code, 256, 271)
   return canvas
 }
-async function character(code: string, signal?: AbortSignal, timeout = defaultImageTimeout) {
+async function character(code: string, signal?: AbortSignal, timeout = defaultImageTimeout, degraded = () => {}) {
   assertActive(signal)
   if (last?.code === code) return last.canvas
   const index = codes.indexOf(code)
@@ -95,6 +95,7 @@ async function character(code: string, signal?: AbortSignal, timeout = defaultIm
       return result
     } catch {
       assertActive(signal)
+      degraded()
       // This is embedded in the JS bundle: no type-specific or fallback network request.
       try {
         return cutTile(await picture(fallbackAtlas, signal, 700), index)
@@ -105,10 +106,10 @@ async function character(code: string, signal?: AbortSignal, timeout = defaultIm
     }
   }
   const svg = vectors[code as keyof typeof vectors]
-  if (!svg) return emergencyArt(code)
+  if (!svg) { degraded(); return emergencyArt(code) }
   const image = await optionalPicture(
     'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), signal, 700)
-  if (!image) return emergencyArt(code)
+  if (!image) { degraded(); return emergencyArt(code) }
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 944
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
@@ -135,6 +136,8 @@ export type Options = {
   name: string
   line: string
   signal?: AbortSignal
+  /** Allows the current preview to disclose a successful simplified render. */
+  onFallback?: (kind: 'art' | 'logo' | 'splash') => void
   /** Shorter test / caller budget; network images fall back rather than hanging. */
   imageTimeoutMs?: number
 }
@@ -143,12 +146,16 @@ export async function render(p: Profile, opts: Options) {
     role = roles[code],
     en = p.lang === 'en'
   const timeout = Math.max(250, Math.min(6500, opts.imageTimeoutMs ?? defaultImageTimeout))
+  let artDegraded = false
   const [art, logo, splash] = await Promise.all([
-    character(code, opts.signal, timeout),
+    character(code, opts.signal, timeout, () => { artDegraded = true }),
     optionalPicture('/gen2/logo.svg', opts.signal, timeout),
     optionalPicture('/splash.svg', opts.signal, timeout),
   ])
   assertActive(opts.signal)
+  if (artDegraded) opts.onFallback?.('art')
+  if (!logo) opts.onFallback?.('logo')
+  if (!splash) opts.onFallback?.('splash')
   const canvas = document.createElement('canvas')
   const H = (canvas.height = opts.tall ? 1920 : 1350)
   canvas.width = 1080

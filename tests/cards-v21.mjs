@@ -32,7 +32,7 @@ else {
   await new Promise(r=>server.listen(0,'127.0.0.1',r))
   base='http://127.0.0.1:'+server.address().port
 }
-const engineNames=process.argv[2]?[process.argv[2]]:['chromium','webkit']
+const engineNames=(process.env.BIGE_TEST_ENGINES||process.argv[2]||'chromium,webkit').split(/[, ]+/).filter(Boolean)
 const atlasPath = /\/assets\/gen2-[^/]+\.webp$/
 const profile = (code,lang='zh') => ({...example(code,lang),roast:lang==='zh'?'你追求简单，顺手建了八张表。':'One idea. Eight spreadsheets.'})
 const open = {v:1,lang:'zh',d:'u',j:'u',r:'u',c:'u',e:'NNNN'}
@@ -90,10 +90,12 @@ async function card(p, data) {
   await p.goto(url(data),{waitUntil:'domcontentloaded'})
   const poster=p.locator('.poster img')
   await poster.waitFor({state:'visible'})
+  await poster.evaluate(im=>im.decode())
   const ms=Date.now()-start
   const size=await poster.evaluate(im=>[im.naturalWidth,im.naturalHeight])
   assert.deepEqual(size,[1080,1350])
-  const buffer=Buffer.from(await poster.evaluate(async im=>Array.from(new Uint8Array(await(await fetch(im.src)).arrayBuffer()))))
+  const [download]=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name:/下载 PNG|Download PNG/}).click()])
+  const buffer=readFileSync(await download.path())
   return {buffer,ms}
 }
 try {
@@ -101,9 +103,12 @@ try {
     const browser=await launch(name)
     try {
       const assets = new Set()
+      const typesPage=await createPage(browser)
+      try {
       for (const data of [open,mix,...codes.map(c=>example(c,'zh'))]) {
-        const t=await createPage(browser)
-        try {
+        const t=typesPage
+          await t.p.goto('about:blank')
+          t.requests.length=0; t.violations.length=0; t.errors.length=0
           const {buffer}=await card(t.p,data)
           const result=t.requests.filter(a=>atlasPath.test(a))
           if(data===open||data===mix) assert.equal(result.length,0,'OPEN/MIX does not fetch atlas')
@@ -114,8 +119,9 @@ try {
           assert.equal(await decode(buffer),'https://bige.life')
           assert.deepEqual(t.violations,[])
           assert.deepEqual(t.errors,[])
-        } finally {await t.context.close()}
+          console.log(name,'type '+(data===open?'OPEN':data===mix?'MIX':data.d+'/'+data.j+'/'+data.r+'/'+data.c),'passes')
       }
+      } finally {await typesPage.context.close()}
       assert.equal(assets.size,1,'same URL for all sixteen types')
       console.log(name,'18 result types; GET-only and same atlas for 16; zero atlas for OPEN/MIX')
       for(const lang of ['zh','en']) {
