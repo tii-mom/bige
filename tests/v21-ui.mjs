@@ -44,13 +44,21 @@ for(const engine of engines){
       if(window.__shareMode==='pending')await new Promise(resolve=>window.__shareResolve=resolve)
     }})
   })
+  await ctx.addInitScript(()=>{
+    if(location.pathname!=='/import'||window.name!=='bige-synthetic-fast-forward')return
+    const observer=new MutationObserver(()=>{
+      if(!document.querySelector('textarea[aria-label]'))return
+      observer.disconnect();window.name='';history.forward()
+    })
+    observer.observe(document,{subtree:true,childList:true})
+  })
   const p=await ctx.newPage()
   p.setDefaultTimeout(15000)
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   const go=async path=>{await p.goto(base+path);await p.locator('h1').first().waitFor()}
   const button=name=>p.getByRole('button',{name,exact:true})
-  const image=()=>p.locator('.poster img').waitFor({timeout:20000})
+  const image=()=>p.locator('.poster[aria-busy="false"] img').waitFor({timeout:20000})
   const download=async()=>{const pending=p.waitForEvent('download');await button('下载 PNG').click();return hash(await readFile(await(await pending).path()))}
   const isVisible=async selector=>p.locator(selector).isVisible()
   try{
@@ -173,6 +181,18 @@ for(const engine of engines){
     assert.equal(await p.locator('.poster img').count(),0)
     assert.equal(await p.evaluate(()=>history.state),null)
     pass(engine+' clear current entry back/forward and reload')
+    // Reproduce the Linux WebKit navigation race: Forward at the precise first
+    // mount of the import textarea, before a deferred effect could subscribe.
+    await go('/import')
+    await p.getByLabel('BIGE 结果链接或 JSON').fill('https://bige.life/result#'+fragment(fixtures))
+    await button('生成人格卡片').click();await image()
+    await p.evaluate(()=>{window.name='bige-synthetic-fast-forward'})
+    await p.goBack({waitUntil:'domcontentloaded'})
+    await p.waitForFunction(()=>location.pathname==='/result'&&!!document.querySelector('.reading')&&!!document.querySelector('.poster[aria-busy="false"] img'))
+    assert.equal(await p.evaluate(()=>window.name),'')
+    assert((await p.locator('.reading').innerText()).includes(fixtures.who))
+    assert(!p.url().includes('who')&&!p.url().includes('roast'))
+    pass(engine+' rapid import hydration Forward remount')
     // Legacy line never in initial PNG; NNNN line suppressed.
     await go('/result#'+fragment({...score,line:'旧版合成文案'}));await image()
     assert(!p.url().includes('line'))

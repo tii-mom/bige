@@ -23,10 +23,17 @@ for(const engine of engines){
        baseProfile, // no badge
       ]
       for(const profile of fixtures){
+        const marker=await p.evaluate(()=>{window.__bigeBadgeDocMarker=Math.random().toString(36);return window.__bigeBadgeDocMarker})
         await p.goto(base+'/result#'+fragment(profile))
-        await p.locator('.poster img').waitFor({timeout:20000})
+        // WebKit resolves same-document hash navigation before the app reload
+        // completes. Do not compare the prior document's Blob with the new one.
+        await p.waitForFunction(previous=>window.__bigeBadgeDocMarker!==previous,marker)
+        await p.waitForFunction(expectedLang=>document.documentElement.lang===expectedLang,lang)
+        const expectedCode=classify(profile)
+        await p.locator('.options > b').filter({hasText:expectedCode}).waitFor()
+        await p.locator('.poster[aria-busy="false"] img').waitFor({timeout:20000})
         const before=p.url(), blob=await p.locator('.poster img').getAttribute('src'), expected=badgeFor(profile,lang)
-        assert((await p.locator('.options > b').innerText()).includes(classify(profile)))
+        assert((await p.locator('.options > b').innerText()).includes(expectedCode))
         if(!expected){assert.equal(await p.locator('.hidden-badge').count(),0);continue}
         assert.equal(await p.locator('.hidden-badge details').getAttribute('open'),null)
         assert(await p.locator('.hidden-badge h3').isVisible())
@@ -57,7 +64,7 @@ for(const engine of engines){
         assert.equal(await p.locator('.hidden-badge details').getAttribute('open'),null)
       }
    }
-   await p.goto(base+'/sample#'+fragment({...example('BEIA','zh'),d:50,j:50,r:50}));await p.locator('.poster').waitFor()
+   await p.goto(base+'/sample#'+fragment({...example('BEIA','zh'),d:50,j:50,r:50}));await p.locator('.options > b').filter({hasText:'合成示例'}).waitFor()
    assert.equal(await p.locator('.hidden-badge').count(),0)
    assert.deepEqual(requests,[])
    console.log('PASS '+engine+' bilingual optional badges, math caveat, no OPEN numbers, unchanged URL, default poster unchanged, explicit opt-in and cancel, no sample badge')

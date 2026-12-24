@@ -4,7 +4,13 @@ import { Reading } from './Reading.tsx'
 import { MethodsPanel } from './MethodsPanel.tsx'
 import { BadgePanel } from './BadgePanel.tsx'
 import { badgeFor } from './badges.ts'
-import React, { useState, useEffect, useRef, useId } from 'react'
+import React, {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useId,
+} from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   roles,
@@ -135,6 +141,16 @@ function read() {
   }
 }
 let initial = ['/result', '/sample'].includes(path) ? read() : null
+// Capture AFTER read() canonicalizes the URL and removes private free text.
+function routeSnapshot() {
+  const route = location.pathname.replace(/\/$/, '')
+  return (
+    route +
+    location.search +
+    (['/result', '/sample'].includes(route) ? location.hash : '')
+  )
+}
+const initialRoute = routeSnapshot()
 function App() {
   const [lang, setLang] = useState<Lang>(
     historyLang() ||
@@ -143,6 +159,7 @@ function App() {
   )
   const [result, setResult] = useState(initial)
   const [cleared, setCleared] = useState(false)
+  const renderedRoute = useRef(initialRoute)
   const clearedHeading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (cleared) clearedHeading.current?.focus()
@@ -169,6 +186,7 @@ function App() {
   function clearResult() {
     cancelCopy()
     history.replaceState(null, '', location.pathname)
+    renderedRoute.current = routeSnapshot()
     initial = null
     setResult(null)
     setCleared(true)
@@ -200,23 +218,50 @@ function App() {
         ? t('BIGE · 人格结果', 'BIGE · Personality result')
         : t('BIGE · AI 人格镜像', 'BIGE · AI Personality Mirror')
   }, [lang])
-  useEffect(() => {
+  useLayoutEffect(() => {
     let reloading = false
-    const refresh = () => {
+    const refresh = (traversal = false) => {
       if (reloading) return
-      const nextPath = location.pathname.replace(/\/$/, '')
-      // Import creates a same-document history entry before the full reload.
-      // Back/forward must re-mount the correct route even when hash is unchanged.
-      if (nextPath !== path || ['/result', '/sample'].includes(path)) {
+      const resultRoute = ['/result', '/sample'].includes(path)
+      const expectedReflection =
+        resultRoute &&
+        initial &&
+        typeof initial === 'object' &&
+        hasText(initial)
+          ? fragment(initial)
+          : undefined
+      const savedReflection =
+        typeof history.state?.reflection === 'string'
+          ? history.state.reflection
+          : undefined
+      // Same-document traversal may lead to an identical score URL with a
+      // different private history entry. Never retain the previous result.
+      if (
+        routeSnapshot() !== renderedRoute.current ||
+        (resultRoute && (savedReflection !== expectedReflection || traversal))
+      ) {
         reloading = true
         location.reload()
       }
     }
-    window.addEventListener('popstate', refresh)
-    window.addEventListener('hashchange', refresh)
+    const onPopstate = () => refresh(true)
+    const onHashchange = () => refresh()
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        reloading = false
+        refresh()
+      }
+    }
+    window.addEventListener('popstate', onPopstate)
+    window.addEventListener('hashchange', onHashchange)
+    window.addEventListener('pageshow', onPageShow)
+    // A fast Forward can arrive between parsing the module and React commit.
+    // Reconcile immediately without preserving the original raw fragment.
+    refresh()
     return () => {
-      window.removeEventListener('popstate', refresh)
-      window.removeEventListener('hashchange', refresh)
+      window.removeEventListener('popstate', onPopstate)
+      window.removeEventListener('hashchange', onHashchange)
+      window.removeEventListener('pageshow', onPageShow)
     }
   }, [])
   const props = { lang, t, en, home, imp, copy, toast, cancelCopy }
