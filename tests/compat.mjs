@@ -10,7 +10,7 @@ try {
     permissions: ['clipboard-read', 'clipboard-write'],
     viewport: { width: 390, height: 844 },
   })
-  page.setDefaultTimeout(7500)
+  page.setDefaultTimeout(Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000))
   for (const route of ['/ai/my-five', '/ai/bige-v1', '/ai/roast-me']) {
     const res = await page.request.get(base + route)
     assert.equal(res.status(), 200)

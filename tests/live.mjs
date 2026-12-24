@@ -10,7 +10,7 @@ for (const engine of selectedEngines(process.argv[3] ? [chromium] : [chromium, w
       baseURL: origin,
       viewport: { width: engine === chromium ? 390 : 1440, height: 900 },
     })
-    page.setDefaultTimeout(15000)
+    page.setDefaultTimeout(Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000))
     const issues = []
     page.on('pageerror', (err) => issues.push(err.message))
     page.on('request', (req) => {

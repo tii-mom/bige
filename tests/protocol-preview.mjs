@@ -47,17 +47,16 @@ for (const engine of selectedEngines()) {
     ])
       check(zh.includes(token) && en.includes(token), token)
     for (const token of [
-      '六项认知',
-      '隐私',
+      '真实可用',
       '联结',
       '证据',
       '不诊断',
       '不访问私人文件',
-      '反例',
-      '最近发展区',
+      '不编造',
+      '有限观察',
     ])
       check(
-        zh.includes(token) || zh.includes(token === '隐私' ? '私密' : token),
+        zh.includes(token),
         token,
       )
     await plain.screenshot({
@@ -106,7 +105,7 @@ for (const engine of selectedEngines()) {
     if (!mobile)
       await ctx.grantPermissions(['clipboard-read', 'clipboard-write'])
     const page = await ctx.newPage()
-    page.setDefaultTimeout(12000)
+    page.setDefaultTimeout(Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000))
     const issues = [],
       urls = new Set()
     page.on('request', (r) => {

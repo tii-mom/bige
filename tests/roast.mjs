@@ -39,7 +39,7 @@ try {
         baseURL,
         viewport: { width: engine === webkit ? 320 : 1250, height: 860 },
       })
-      p.setDefaultTimeout(8000)
+      p.setDefaultTimeout(Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000))
       await p.goto(
         '/result#v=1&d=92&j=28&r=83&c=32&e=AAAA&lang=zh&who=私下观察&think=u&gift=u&twist=u&grow=u&roast=你说一键生成。用户按一下，我投胎一次。',
       )

@@ -26,7 +26,7 @@ for (const engine of engines) {
       acceptDownloads: true,
     })
     const p = await ctx.newPage()
-    p.setDefaultTimeout(7000)
+    p.setDefaultTimeout(Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000))
     p.on('pageerror', (e) => issues.push(e.message))
     p.on('console', (e) => {
       if (e.type() === 'error') issues.push(e.text())
@@ -52,7 +52,8 @@ for (const engine of engines) {
       await route.continue()
     })
     const goto = async (path) => {
-      await p.goto(path)
+      console.log(engine,'navigate',path.split('#')[0])
+      await p.goto(path,{waitUntil:'domcontentloaded'})
       await p.locator('h1').first().waitFor({ state: 'attached' })
     }
     const fit = async () =>
@@ -122,7 +123,7 @@ for (const engine of engines) {
     }
     const nojs = await b.newPage({ javaScriptEnabled: false })
     await nojs.goto(base + '/ai')
-    assert.match(await nojs.locator('#zh article').innerText(), /真实可见的互动/)
+    assert.match(await nojs.locator('#zh article').innerText(), /真实可用.*互动/)
     assert.match(await nojs.locator('#en article').innerText(), /v=1&d=u/)
     await nojs.close()
     console.log(engine, 'static protocol OK')

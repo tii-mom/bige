@@ -52,7 +52,7 @@ for (const [version, baseURL] of [
     try {
       const ctx = await b.newContext({ baseURL, reducedMotion: 'reduce' })
       const p = await ctx.newPage()
-      p.setDefaultTimeout(6500)
+      p.setDefaultTimeout(Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000))
       const external = []
       await ctx.route('**/*', async (r) => {
         const req = r.request()

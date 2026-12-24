@@ -28,8 +28,9 @@ try {
   live = await staticQA(resolve('dist'))
   fixture.BIGE_TEST_URL = live.url
   emit('Local synthetic fixture '+live.url+'; engines '+engines.join(',')+'\n')
-  const cases = ['browser','resilience','roast','closure','live','protocol-preview']
-  if (engines.includes('chromium')) cases.push('compat')
+  const focused = process.argv.includes('--focused')
+  const cases = focused ? ['roast','closure'] : ['browser','resilience','roast','closure','live','protocol-preview']
+  if (!focused && engines.includes('chromium')) cases.push('compat')
   for (const name of cases) await run(process.execPath,['tests/'+name+'.mjs'],{env:fixture})
 
   // Ads-off browser fixture: only a disposable source copy has its two existing
@@ -47,9 +48,9 @@ try {
   await run('pnpm',['run','build'],{cwd:offdir})
   off = await staticQA(join(offdir,'dist'))
   await run(process.execPath,['tests/promotions.mjs',live.url,off.url],{env:fixture})
-  const newCases = readdirSync('tests').filter(f=>/^(v2[123]-.*|cards-v21)\.mjs$/.test(f)).sort()
+  const newCases = readdirSync('tests').filter(f=>/^(v2[123]-.*|cards-v21|privacy-v21|protocol-v21-routes)\.mjs$/.test(f)).sort()
   for (const name of newCases) await run(process.execPath,['tests/'+name],{env:fixture})
-  emit('\nPASS: all requested local release gates; engines '+engines.join(',')+'\n')
+  emit('\nPASS: '+(focused?'focused (legacy matrix not run)':'full')+' local release gates; engines '+engines.join(',')+'\n')
 } catch (error) {
   emit('\nFAIL: '+String(error)+'\n')
   process.exitCode=1

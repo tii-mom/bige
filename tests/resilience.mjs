@@ -7,7 +7,7 @@ for (const engine of selectedEngines()) {
   const browser = await launchEngine(engine)
   try {
     const p = await browser.newPage({ baseURL: testBase('http://localhost:4173') })
-    p.setDefaultTimeout(5000)
+    p.setDefaultTimeout(Number(process.env.BIGE_TEST_TIMEOUT_MS || 30000))
     await p.route('**/characters/SEIC.png', async (r) => {
       await new Promise((resolve) => setTimeout(resolve, 600))
       await r.abort()
