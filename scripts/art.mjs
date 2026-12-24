@@ -395,7 +395,11 @@ writeFileSync('src/vectors.json', JSON.stringify(vectors))
 
 // All personality types use the same result URL asset, including after refresh.
 const tiles = []
-const side = 800
+const fallbackTiles = []
+// One medium-resolution sheet for all sixteen characters; a tiny embedded
+// sheet is available without any extra network request when the main one fails.
+const side = 480
+const fallbackSide = 128
 for (const [i,code] of codes.entries()) {
   const name = 'public/characters/' + code
   const source = 'artwork/gen2/' + code + '.png'
@@ -407,7 +411,10 @@ for (const [i,code] of codes.entries()) {
   await art.clone().resize(192).png().toFile('public/icons/'+code+'.png')
   const fallback = await art.clone().resize(420).png({palette:true}).toBuffer()
   writeFileSync(name+'.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420"><image width="420" height="420" href="data:image/png;base64,' + fallback.toString('base64') + '"/></svg>')
-  tiles.push({input:await art.resize(side).png().toBuffer(),left:i%4*side,top:Math.floor(i/4)*side})
+  tiles.push({input:await art.clone().resize(side).png().toBuffer(),left:i%4*side,top:Math.floor(i/4)*side})
+  fallbackTiles.push({input:await art.clone().resize(fallbackSide).png().toBuffer(),left:i%4*fallbackSide,top:Math.floor(i/4)*fallbackSide})
 }
 await sharp({create:{width:4*side,height:4*side,channels:4,background:'transparent'}})
-  .composite(tiles).webp({quality:90,alphaQuality:95}).toFile('src/gen2.webp')
+  .composite(tiles).webp({quality:72,alphaQuality:70,effort:5}).toFile('src/gen2.webp')
+await sharp({create:{width:4*fallbackSide,height:4*fallbackSide,channels:4,background:'transparent'}})
+  .composite(fallbackTiles).webp({quality:58,alphaQuality:65,effort:5}).toFile('src/gen2-fallback.webp')
