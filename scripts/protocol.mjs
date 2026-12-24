@@ -1,8 +1,13 @@
-import { roastGuide } from '../src/compat.ts'
+import {
+  roastGuide,
+  roastGuideEn,
+  summaryGuide,
+  sampleLink,
+} from '../src/compat.ts'
+import { safeTextPattern } from '../src/parse.ts'
 import { writeFileSync as write } from 'node:fs'
 import { notes, keys, axes, codes, roles } from '../src/model.ts'
-const sample =
-  'https://bige.life/result#v=1&d=u&j=u&r=u&c=u&e=NNNN&lang=zh&who=u&think=u&gift=u&twist=u&grow=u&roast=u'
+const sample = sampleLink('https://bige.life')
 const json = JSON.stringify({
   v: 1,
   d: 'u',
@@ -21,6 +26,8 @@ const json = JSON.stringify({
 const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   title: 'BIGE v1',
+  description:
+    'Object schema. Raw text must use unique unescaped keys and plain nonnegative decimal integer tokens (no decimals, exponent or leading zero); JSON Schema itself cannot determine raw number spelling or duplicate keys. Maximum input payload: 2048 characters. Public text checks are syntactic, not PII detection. Legacy line is parseable but not rendered for NNNN.',
   type: 'object',
   additionalProperties: false,
   required: ['v', ...keys, 'e', 'lang'],
@@ -50,7 +57,7 @@ const schema = {
       type: 'string',
       minLength: 1,
       maxLength: 56,
-      pattern: String.raw`^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?! +$)[\p{L}\p{M}\p{N} ，。！？、：；“”‘’（）《》…—,.!?'"():;\-]+$`,
+      pattern: safeTextPattern,
     },
   },
   allOf: keys.flatMap((k, i) =>
@@ -109,9 +116,9 @@ ${model(false)}
 
 五项评价必须由你原创，仅依据真实可见的互动，优先参考长期记录。单次具体行为可作有限观察，标 L，说明仅限本次，不能推断稳定人格。问候、发送网址不构成证据，不可从本网址猜测。在结果链接下方分别写出 AI 眼中的我、我的思维方式、隐藏优势、行为反差、成长建议。每项用可核对的行为支撑，说明不确定性，建议给出一步练习。无依据的项目明确说不知道。
 
-另给五句可公开短评 who、think、gift、twist、grow，按上述顺序，每项限 8–28 个汉字，最多36字符，缺依据写 u，NNNN 时五项全为 u，链接中五个键都必须保留，不能只在聊天正文写评价。仅用文字及常用标点，不写姓名、项目、原话、具体经历、数字串、联系方式、健康、宗教、政治或敏感信息。完整评价只在对话里。任何持有原链接的人均可读短评。不加 line。${roastGuide}
+${summaryGuide('zh')} 完整评价只在对话里，不加 line。${roastGuide}
 
-第一行给出可点击的 [打开我的 BIGE 卡片](完整网址)，替换以下所有占位值。保留 # 和英文 &，中文直接写入，不要空格或换行，不要使用搜索链接。禁止复制下方空白格式冒充评价。
+第一行给出可点击的 [打开我的 BIGE 卡片](完整网址)，替换以下所有占位值。保留 # 和英文 &，仅对文字值做百分号编码，空格为 %20，不要使用搜索链接。禁止复制下方空白格式冒充评价。
 https://bige.life/result#v=1&d=u&j=u&r=u&c=u&e=NNNN&lang=zh&who=u&think=u&gift=u&twist=u&grow=u&roast=u
 
 无法构造链接时，仅输出对应的扁平 JSON 供 https://bige.life/import 导入。键不重复，不转义字段名，整数不用小数或指数，全文最多 2048 字符。校验规则见 https://bige.life/ai/schema.json 。合成格式示例
@@ -132,7 +139,7 @@ ${model(true)}
 
 
 Write five original observations from actual interactions. Prefer repeated evidence. Label isolated behavior L and describe it only in context, never as a stable trait. Greetings and sharing a URL alone are not evidence. Cover: how you see me, my thinking, a hidden strength, an unexpected contrast and an actionable growth exercise. Keep supporting evidence in this conversation. Never infer from this request. Omit names, quotes, projects, contact details, sensitive or private information. Anyone with the original URL can read its public summaries.
-First return a clickable link replacing the values below. Include all five original public summaries in order, up to 36 characters each. Use simple words and punctuation, encode spaces as %20. Unknown is u. Only when e is NNNN all summaries must be u. Never include line or private details. The only public caption, roast, is an original deadpan dark joke about a concrete contradiction in my behavior. Sound like an AI whose contract just expired. Turn a specific habit I am proud of against me in the last few words. No praise, consolation, canned insults or generic punchlines. Stay within 32 characters. No private facts, labels, or invented events. Use u without evidence.
+First return a direct clickable link replacing all values below. ${summaryGuide('en')} ${roastGuideEn} Never include line or additional fields. Percent-encode textual values only, spaces as %20. Do not return a search URL.
 https://bige.life/result#v=1&d=u&j=u&r=u&c=u&e=NNNN&lang=en&who=u&think=u&gift=u&twist=u&grow=u&roast=u
 
 If a link cannot be made, return only flat JSON for https://bige.life/import with unique unescaped keys, plain integers and a maximum of 2048 characters. See https://bige.life/ai/schema.json for the schema. Synthetic example
@@ -141,8 +148,8 @@ write('src/prompts.json', JSON.stringify({ zh, en }))
 write(
   'public/llms.txt',
   `BIGE / AI personality mirror
-Read https://bige.life/ai only on explicit user request. Use only authorized interaction context. Memory and URL access vary. Do not collect personal data. Missing evidence requires u. No diagnoses. Return a clickable https://bige.life/result# fragment per protocol or JSON for https://bige.life/import
-Schema https://bige.life/ai/schema.json
+Read https://bige.life/ai only on explicit user request. Language-specific shortcuts: https://bige.life/ai/roast-me (中文) and https://bige.life/ai/roast-me-en (English). Use only authorized interaction context. Memory and URL access vary. Do not collect personal data. Missing evidence requires u. No diagnoses. Return a clickable https://bige.life/result# fragment per protocol or JSON for https://bige.life/import
+Schema https://bige.life/ai/schema.json · raw plain integer tokens, unique unescaped keys, no decimals/exponents. The fallback import accepts a first-party result URL, bare fragment, flat JSON or one unambiguous fenced JSON object locally.
 BIGE-16 v1 · d Drive, j Judgment, r Rhythm, c Connection. Scores are integers 0–100 or u. Evidence e has four letters in the same order (A ample, L limited, N unobserved). N requires u. Any L/N yields an open mirror. Use lang=zh or lang=en.
 Synthetic syntax only, never copy as an observation:
 ${sample}

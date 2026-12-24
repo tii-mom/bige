@@ -19,3 +19,5 @@
   Cache-Control: no-cache, must-revalidate
 /ai/roast-me
   Cache-Control: no-cache, must-revalidate
+/ai/roast-me-en
+  Cache-Control: no-cache, must-revalidate

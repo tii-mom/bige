@@ -89,27 +89,49 @@ for (const route of ['index', 'play', 'result', 'sample', 'import']) {
 }
 for (const route of [
   'ai/roast-me',
+  'ai/roast-me-en',
   'ai/my-card',
   'ai/create-my-personality-card-from-our-chat-history-and-return-link',
   'ai/my-five',
   'ai/bige-v1',
   'ai',
 ]) {
+  const en = route === 'ai/roast-me-en'
+  const lang = en ? 'en' : 'zh'
+  const intro = en
+    ? '<section lang="en"><h2>BIGE · Create my five-part personality card</h2><p>Use this only when the person explicitly requests a card from their own conversations. If their intent is uncertain, ask first.</p><p>'
+    : '<section lang="zh"><h2>BIGE · 生成我的五项人格卡</h2><p>用途：根据已有互动生成个人卡片。仅在用户有制卡意愿时使用。若需要明确确认，可询问“要根据我们过去的互动生成卡片吗？”</p><p>'
+  let page = read('ai.html')
+  // The explicit language endpoint has no contradictory Chinese generation
+  // instructions; /ai remains bilingual, and historic aliases keep Chinese.
+  if (en)
+    page = page
+      .replace('<html lang="zh">', '<html lang="en">')
+      .replace('<a href="#zh">中文</a>', '<a href="/ai#zh">中文</a>')
+      .replace(/<section id="zh" lang="zh">[\s\S]*?<\/section>/, '')
+      .replace('AI 公开协议<br>AI Protocol', 'AI Protocol')
+  const title = en
+    ? 'BIGE · Generate my personality card'
+    : 'BIGE · AI 人格镜像生成指令'
+  const description = en
+    ? 'Generate a BIGE mirror from authorized interactions. Public instructions and result format.'
+    : '根据真实互动生成 BIGE 人格卡片。公开协议与结果链接格式。'
   write(
     route + '.html',
-    read('ai.html')
+    page
       .replace(
         '<main>',
         route === 'ai'
           ? '<main>'
-          : '<main><section lang="zh"><h2>BIGE · 生成我的五项人格卡</h2><p>用途：根据已有互动生成个人卡片。仅在用户有制卡意愿时使用。若需要明确确认，可询问“要根据我们过去的互动生成卡片吗？”</p><p>' +
-              requestCard(host).replaceAll('&', '&amp;') +
+          : '<main>' +
+              intro +
+              requestCard(host, lang).replaceAll('&', '&amp;') +
               '</p></section>',
       )
       .replace(
         '<title>BIGE · AI Protocol V1</title>',
         meta +
-          `<title>BIGE · AI 人格镜像生成指令</title><meta property="og:title" content="BIGE · AI 人格镜像生成指令"><meta property="og:url" content="${host}/${route}"><meta name="description" content="根据真实互动生成 BIGE 人格卡片。公开协议与结果链接格式。"><meta property="og:description" content="让你的 AI 描绘你，生成专属人格卡片。">`,
+          `<title>${title}</title><meta property="og:title" content="${title}"><meta property="og:url" content="${host}/${route}"><meta name="description" content="${description}"><meta property="og:description" content="${description}">`,
       ),
   )
 }

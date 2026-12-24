@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "BIGE v1",
+  "description": "Object schema. Raw text must use unique unescaped keys and plain nonnegative decimal integer tokens (no decimals, exponent or leading zero); JSON Schema itself cannot determine raw number spelling or duplicate keys. Maximum input payload: 2048 characters. Public text checks are syntactic, not PII detection. Legacy line is parseable but not rendered for NNNN.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -139,13 +140,13 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 56,
-      "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+$"
+      "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?!.*[wW][wW][wW]\\.)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+(?![\\s\\S])"
     },
     "roast": {
       "type": "string",
       "minLength": 1,
       "maxLength": 32,
-      "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+$"
+      "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?!.*[wW][wW][wW]\\.)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+(?![\\s\\S])"
     }
   },
   "allOf": [
@@ -321,19 +322,19 @@
         },
         "properties": {
           "who": {
-            "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+$"
+            "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?!.*[wW][wW][wW]\\.)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+(?![\\s\\S])"
           },
           "think": {
-            "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+$"
+            "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?!.*[wW][wW][wW]\\.)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+(?![\\s\\S])"
           },
           "gift": {
-            "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+$"
+            "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?!.*[wW][wW][wW]\\.)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+(?![\\s\\S])"
           },
           "twist": {
-            "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+$"
+            "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?!.*[wW][wW][wW]\\.)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+(?![\\s\\S])"
           },
           "grow": {
-            "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+$"
+            "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?!.*[wW][wW][wW]\\.)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+(?![\\s\\S])"
           }
         }
       }
