@@ -21,9 +21,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium webkit
-      - run: pnpm run verify
-      - run: git diff --exit-code
+      - id: functional
+        run: pnpm run verify
+      - if: always() && steps.functional.outcome != 'skipped'
+        run: git diff --exit-code
       - name: Strict 1.6Mbps performance target (independent from functional gate)
+        if: always() && steps.functional.outcome != 'skipped'
         run: pnpm run verify:performance
       - uses: actions/upload-artifact@v4
         if: always()
