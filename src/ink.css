@@ -715,3 +715,12 @@ footer :focus-visible {
 .hidden-badge-body p { margin-block: 8px; line-height: 1.6; overflow-wrap: anywhere; }
 .badge-combination { font-variant-numeric: tabular-nums; font-weight: 700; }
 .badge-caveat, .hidden-badge-body small { color: var(--grey); font-size: 14px; }
+.badge-discovery { padding: 12px 0 0; }
+.badge-discovery > small { display: inline-block; font-size: 12px; font-weight: 800; color: var(--grey); }
+.badge-discovery h3 {
+  width: fit-content; font-size: clamp(19px, 4.4vw, 24px);
+  background: var(--acid); padding: 3px 9px; margin: 5px 0 6px;
+}
+.badge-discovery .badge-combination { font-size: 13px; line-height: 1.6; margin-block: 6px; overflow-wrap: anywhere; }
+.hidden-badge summary { padding-block: 10px; }
+.hidden-badge summary small { display: inline; margin-inline-start: 8px; }

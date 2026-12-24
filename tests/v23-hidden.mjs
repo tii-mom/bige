@@ -28,18 +28,21 @@ for(const engine of engines){
         const before=p.url(), blob=await p.locator('.poster img').getAttribute('src'), expected=badgeFor(profile,lang)
         assert((await p.locator('.options > b').innerText()).includes(classify(profile)))
         if(!expected){assert.equal(await p.locator('.hidden-badge').count(),0);continue}
-        assert.equal(await p.locator('.hidden-badge').getAttribute('open'),null)
-        await p.locator('.hidden-badge summary').click()
+        assert.equal(await p.locator('.hidden-badge details').getAttribute('open'),null)
+        assert(await p.locator('.hidden-badge h3').isVisible())
         assert.equal(await p.locator('.hidden-badge h3').innerText(),expected.label)
         if(expected.combination){
+          assert(await p.locator('.badge-combination').isVisible())
           assert.equal(await p.locator('.badge-combination').innerText(),expected.combination.text)
-          assert((await p.locator('.badge-caveat').innerText()).includes(lang==='zh'?'不是真实人群比例':'not a population statistic'))
+          assert(expected.combination.text.includes(lang==='zh'?'非人群概率':'not a population rate'))
         }else assert.equal(await p.locator('.badge-combination').count(),0)
+        await p.locator('.hidden-badge summary').click()
+        if(expected.combination)assert((await p.locator('.badge-caveat').innerText()).includes(lang==='zh'?'不是真实人群比例':'not a population statistic'))
         assert.equal(p.url(),before)
         assert.equal(await p.locator('.poster img').getAttribute('src'),blob)
         assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
         await p.locator('.hidden-badge summary').click()
-        assert.equal(await p.locator('.hidden-badge').getAttribute('open'),null)
+        assert.equal(await p.locator('.hidden-badge details').getAttribute('open'),null)
       }
    }
    await p.goto(base+'/sample#'+fragment({...example('BEIA','zh'),d:50,j:50,r:50}));await p.locator('.poster').waitFor()
