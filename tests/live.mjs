@@ -20,7 +20,7 @@ for (const engine of selectedEngines(process.argv[3] ? [chromium] : [chromium, w
     page.on('response', (res) => {
       if (res.status() >= 400) issues.push(res.status() + ' ' + res.url())
     })
-    const r = await page.goto('/')
+    const r = await page.goto('/classic')
     console.log(origin, engine.name(), r.status(), await page.title())
     await page.locator('.actions .primary').waitFor()
     await page.locator('.art img').evaluate((e) => e.decode())

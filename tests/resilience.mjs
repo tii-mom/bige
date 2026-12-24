@@ -12,7 +12,7 @@ for (const engine of selectedEngines()) {
       await new Promise((resolve) => setTimeout(resolve, 600))
       await r.abort()
     })
-    await p.goto('/', { waitUntil: 'domcontentloaded' })
+    await p.goto('/classic', { waitUntil: 'domcontentloaded' })
     const before = await p.locator('.pager').boundingBox()
     await p.locator('.art img[src$="svg"]').waitFor()
     await p.locator('.art img').evaluate((im) => im.decode())

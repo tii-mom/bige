@@ -21,3 +21,26 @@
   Cache-Control: no-cache, must-revalidate
 /ai/roast-me-en
   Cache-Control: no-cache, must-revalidate
+
+/portrait
+  X-Robots-Tag: noindex, nofollow
+/portrait/share
+  X-Robots-Tag: noindex, nofollow
+/ai/portrait-v1
+  Cache-Control: no-cache, must-revalidate
+/ai/portrait-v1-en
+  Cache-Control: no-cache, must-revalidate
+
+/observe
+  X-Robots-Tag: noindex, nofollow
+/observe/share
+  X-Robots-Tag: noindex, nofollow
+/portrait/home
+  X-Robots-Tag: noindex, nofollow
+/ai/observe-v1
+  Cache-Control: no-cache, must-revalidate
+/ai/observe-v1-en
+  Cache-Control: no-cache, must-revalidate
+
+/ai/bige-v1-en
+  Cache-Control: no-cache, must-revalidate

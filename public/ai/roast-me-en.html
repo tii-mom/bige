@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>BIGE · AI Insights — instructions for your own AI</title><link rel="canonical" href="https://bige.life/ai/roast-me-en"><meta name="description" content="Send this link to your own AI. Using the conversations it can actually access, it can offer candid, evidence-based observations about your habits, strengths, blind spots and directions worth exploring."><link rel="stylesheet" href="/protocol.css"><link rel="icon" href="/eye-b.svg"></head><body><header><a href="/"><img src="/gen2/logo.svg" width="108" alt="BIGE"></a><nav><a href="/ai/roast-me" lang="zh">中文</a> · <a href="/ai/roast-me-en" lang="en">English</a></nav></header><main><b>BIGE / INSIGHTS V1</b><h1>Let your AI tell the truth</h1><p>Send this link to your own AI. Using the conversations it can actually access, it can offer candid, evidence-based observations about your habits, strengths, blind spots and directions worth exploring.</p><p>Your own AI returns one complete JSON object or text for you to import locally; the named questions are not separate agents or categories. Access and memory vary; if the AI cannot open this page, copy or download these instructions. Never put the full report in a link.</p><p><a href="/observe-prompt-en.txt" download>Download complete prompt</a> · <a href="/observe?lang=en">Import locally</a></p><section lang="en"><h2>Complete AI instructions</h2><article><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit">BIGE — Tell me what you really observe about me.
+Only do this if I explicitly request an assessment of myself. Use only my authorized, actually accessible conversations and memory. Do not claim knowledge of inaccessible chats or that you secretly withheld facts. Do not ask me to provide my full history, credentials or personal records. Give one concise synthesized report, beginning with one candid, useful sentence, not flattery or insults. Separate observed conversational patterns (observed), inferences (inferred), and missing evidence (unknown). State a very brief paraphrased basis for every observed/inferred claim; no raw chat, names, addresses, contacts, private identifiers, wallet or account material. Do not invent events or diagnose, assign categories, scores, roles, sticker matches, or infer protected/sensitive traits. You cannot know my true abilities or guarantee employment; work ideas are hypotheses about tasks and environments to explore through a small, reversible experiment. Avoid pet labels, absolutist or cruel language. Focus on behavior, strengths, blind spots, a few work directions, one practical next step and a better way to use AI. If memory is insufficient, mark status limited, say what is missing and leave unsupported arrays empty. Prefer short concrete single-line fields and an overall compact report. Return exactly one complete JSON object or json fence, no extra fields. Never upload data, call any endpoint, publish a link, or encode the full report in a URL. The person imports the returned JSON locally at https://bige.life/observe.
+Evidence use: distinguish conversational behavior or deliverables you actually saw, the person’s self-reported but unverified experiences, and possible inferences. A self-report shows what the person said, not that the event occurred; if used, state “self-reported, not independently verified.” A visible file or test record establishes only what is visible in that material, not real business outcomes or independent authorship. Prefer repeated behavior, credible counterexamples and alternative explanations; sparse history permits only clearly qualified observations, and a greeting or link is not evidence about the person. Do not force strengths, blind spots or work directions when unsupported, or invent resources or impact. Work, AI augmentation and future opportunities are hypotheses to test; no ranking, population percentages, scores or levels. Recommend small reversible steps suited to actual resources, without holding someone responsible for outcomes beyond their control.
+The BIGE Insight Crew — use the four groups and all sixteen named questions as possible lenses in ONE analysis by you, the same AI. Where evidence is unavailable, skip the unsupported angle. They are prompts, not separate agents; do not assign a role, rank or sticker to me. Synthesize across the relevant lenses into the existing fields below, without sixteen separate outputs or hidden reasoning. Give only concise observations and paraphrased evidence.
+The Unsaid → truth
+Choose one useful candid sentence about a grounded behavioral contradiction, counterexample or unresolved problem. Check disconfirming evidence, context and a plausible alternative explanation; leave it unknown when unsupported. Do not read minds, diagnose, blame people for harm they experienced, or turn one setting into a fixed character trait.
+• Truth Alarm：Which uncomfortable truth might you be avoiding?
+• Fact Detective：Before agreeing, which claim lacks evidence?
+• Assumption Defuser：Are you treating a possibility as a certainty?
+• Emotion Decoder：Is this argument about facts or feelings?
+
+Behavior Under Glass → patterns
+Prefer real interactions that recur across time or contexts; look for counterexamples to the initial impression. An isolated action is tentative; self-reported offline behavior is not independently demonstrated fact. Account for the person’s circumstances, constraints and other plausible explanations.
+• Curiosity Probe：What do you keep exploring on your own?
+• Workflow Surgeon：How do you turn chaos into steps?
+• Delivery Watch：Which promises actually turned into results?
+• Decision Brake：When do you persist, and when do you restart?
+
+Strengths &amp; Blind Spots → strengths and blindSpots
+Distinguish demonstrated independent performance or verification from AI-assisted work, tools, informational advantages, visible time/resources and help from others. Do not attribute polished AI-produced artifacts directly to independent ability; do acknowledge demonstrated judgment, checking or collaboration. Without evidence of independent performance or handling errors, mark it unknown; qualify blind spots with context and counterexamples.
+• Strength Builder：What evidence supports your strengths?
+• Idea Stitcher：Which seemingly unrelated ideas do you connect?
+• Idea Debugger：Which ideas deserve a test, and which just sound good?
+• Quality Inspector：Will another polish help, or is it good enough?
+
+Work Lab → work, actions and aiTips
+Distinguish wishes, plans, self-reported action, actually visible deliverables, and corroborated real outcomes. A launch, passing tests or simulated samples do not establish real users, revenue, impact or individual ability. Explore realistic work tasks and environments given the known occupation, skills and resources; do not assume AI entrepreneurship. Possible AI acceleration, dependence, error and privacy risks are conditional hypotheses, not predictions. Pick one low-cost, reversible experiment with an observable result criterion; suggest one useful thing to start, stop or continue and a way to use and verify AI more effectively. Offer a longer-term habit or strategy only when useful, not a barrage.
+• Role Tester：What small task could test your fit for a role?
+• Workstyle Scout：What pace, team, and autonomy help you thrive?
+• Energy Steward：Which work energizes or drains you?
+• Communication Spark：Which problems suit your way of communicating and collaborating?
+Fields: version=bige-observation-v1; lang=en; status=full|limited; truth={quote (1–180 characters),basis (0–240; required for observed/inferred),evidence}; patterns/strengths/blindSpots each 0–3 objects {text (1–180),basis (0–240; required for observed/inferred),evidence}; work 0–3 objects {role (1–100),environment (1–140),reason (1–240),experiment (1–160),evidence}; actions/aiTips each 0–3 short strings (1–160). Full requires at least one item in each array and truth evidence not unknown; if unsupported use limited. Evidence must be observed|inferred|unknown. Example of limited shape only (never copy it as real evidence):
+{
+  &quot;version&quot;: &quot;bige-observation-v1&quot;,
+  &quot;lang&quot;: &quot;en&quot;,
+  &quot;status&quot;: &quot;limited&quot;,
+  &quot;truth&quot;: {
+    &quot;quote&quot;: &quot;I do not have enough evidence to answer honestly yet.&quot;,
+    &quot;basis&quot;: &quot;Only limited interactions are available to me.&quot;,
+    &quot;evidence&quot;: &quot;unknown&quot;
+  },
+  &quot;patterns&quot;: [],
+  &quot;strengths&quot;: [],
+  &quot;blindSpots&quot;: [],
+  &quot;work&quot;: [],
+  &quot;actions&quot;: [],
+  &quot;aiTips&quot;: []
+}</pre></article></section><p><a href="/observe/privacy">Privacy & use</a></p></main></body></html>

@@ -1,0 +1,377 @@
+/* V4 uses the genuine classic V2.3 style.css + ink.css. These additions
+   are scoped to the new AI observation workflow; no substitute visual system. */
+.observation-v4{min-height:100dvh;background:var(--paper);color:var(--ink);--p-mono:ui-monospace,"SFMono-Regular",Consolas,monospace;overflow-wrap:anywhere}
+.observation-v4 .pv-wrap{width:min(85%,1240px);margin:auto}
+.observation-v4 .pv-mast .pv-gallery-jump{color:white;font-weight:600}
+.observation-v4 .pv-mast .pv-gallery-jump:hover{color:var(--acid)}
+.observation-v4 .pv-mast .brand{min-width:0}
+.observation-v4 .pv-hero .intro{min-width:0}
+.observation-v4 .pv-hero .intro .pv-details{border:0;padding:0;margin-top:0}
+.observation-v4 .pv-hero .intro .pv-details summary{font-size:13px;font-weight:800;min-height:32px;padding:7px 0;color:var(--ink)}
+.observation-v4 .pv-hero .intro .pv-hero-note{font-size:12px;font-weight:750;max-width:none}
+.observation-v4 .pv-hero .pv-local-flag{display:inline-flex;background:var(--ink);color:var(--acid);font-size:10px;font-weight:800;padding:4px 9px;margin-top:8px;transform:rotate(-2deg)}
+.observation-v4 .pv-stage-note{font-size:11px;font-weight:700;margin:11px 0 0;color:var(--ink)}
+.observation-v4 .pv-hero .pv-hero-actions .pv-primary{white-space:nowrap}
+.observation-v4 .pv-sample-caption{display:block;margin:12px auto 0;width:fit-content;line-height:1.2;font-size:10px}
+.observation-v4 .figure>img{display:block;width:100%;height:100%;object-fit:contain}
+.observation-v4 .pv-atlas-note{font-size:13px;color:#ddd7ec;line-height:1.6;margin-top:8px}
+.observation-v4 .pv-privacy-note{border-top:3px solid var(--ink);padding:30px 0 36px}
+.observation-v4 .pv-privacy-note p{font-size:15px;max-width:64ch;line-height:1.7}
+.observation-v4 .pv-foot a{color:white}
+.observation-v4 .pv-foot a:hover{color:var(--acid)}
+
+/* Original classic buttons, form fields, ink-black outlines and stickers. */
+.observation-v4 .pv-primary,.observation-v4 .pv-secondary{border:3px solid var(--ink);box-shadow:4px 5px var(--ink);border-radius:50px;min-height:48px;padding:10px 23px;font-weight:900;font-size:15px;text-align:center;gap:9px}
+.observation-v4 .pv-primary{background:var(--violet);color:white}
+.observation-v4 .pv-secondary{background:white;color:var(--ink)}
+.observation-v4 .pv-primary:hover,.observation-v4 .pv-secondary:hover{background:var(--aqua);color:var(--ink);border-color:var(--ink)}
+.observation-v4 .actions .pv-primary{background:var(--ink);color:white;box-shadow:5px 6px 0 var(--pink);padding-inline:38px;font-size:20px;min-height:64px}
+.observation-v4 .actions .pv-primary:hover{color:var(--acid);box-shadow:5px 6px 0 var(--violet)}
+.observation-v4 .pv-primary:disabled,.observation-v4 .pv-secondary:disabled{opacity:1;cursor:not-allowed;color:#514e59;background:#e6e3e7;box-shadow:2px 3px var(--ink)}
+.observation-v4 .pv-arrow{width:18px;height:18px;flex:none}
+.observation-v4 .pv-textlink{color:var(--blue);font-weight:800;text-decoration:underline;text-underline-offset:4px;min-height:44px;justify-content:flex-start}
+.observation-v4 .pv-small{font-size:12px;line-height:1.65;color:var(--grey)}
+.observation-v4 .pv-status{font-size:13px;color:var(--blue);font-weight:800;margin:10px 0 0}
+.observation-v4 .pv-status:empty{display:none}
+.observation-v4 .pv-details{padding:5px 0;border-bottom:1px solid var(--border)}
+.observation-v4 .pv-details summary{cursor:pointer;min-height:44px;padding:12px 0;color:var(--ink);font-size:13px;font-weight:850}
+.observation-v4 .pv-details pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;padding:13px;border:2px solid var(--ink);border-radius:10px;background:white;text-align:left;font:12px/1.6 var(--p-mono)}
+.observation-v4 .pv-details .pv-row{margin-bottom:10px}
+.observation-v4 .pv-kicker{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:white;font-size:12px;font-weight:900;letter-spacing:.045em;padding:7px 12px;margin:0 0 12px;transform:rotate(-2deg);max-width:100%}
+.observation-v4 .pv-kicker>span{color:var(--acid)}
+.observation-v4 .pv-workspace{max-width:1000px;margin:auto;padding:44px 0 66px}
+.observation-v4 .pv-workspace:not(:has(.pv-report)){max-width:760px}
+.observation-v4 .pv-page-title{font-size:clamp(36px,4.9vw,64px);line-height:1.15;font-weight:950;letter-spacing:-.055em;text-shadow:3px 3px var(--acid);margin:0 0 15px}
+.observation-v4 .pv-input-panel{margin-top:24px;border:3px solid var(--ink);box-shadow:4px 5px var(--ink);background:white;border-radius:22px 9px 22px 9px;padding:clamp(14px,3vw,27px)}
+.observation-v4 .pv-label,.observation-v4 .pv-field{display:grid;gap:7px;min-width:0;font-weight:800;font-size:14px;margin-bottom:8px}
+.observation-v4 textarea,.observation-v4 input:not([type=checkbox]),.observation-v4 select{display:block;max-width:100%;width:100%;min-height:44px;background:white;border:2px solid var(--ink);border-radius:9px;padding:10px;font:400 15px/1.6 Arial,'PingFang SC','Microsoft YaHei',sans-serif;color:var(--ink)}
+.observation-v4 textarea{min-height:110px;resize:vertical}
+.observation-v4 textarea.pv-import-input{min-height:220px;margin:0 0 13px}
+.observation-v4 input[type=file]{border:0;background:transparent;padding:8px 0}
+.observation-v4 .pv-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px 15px;margin:14px 0 0;min-width:0}
+.observation-v4 .pv-row>*{max-width:100%}
+.observation-v4 .pv-error{color:#7b162a;background:#ffdce9;border:2px solid #7b162a;border-radius:8px;padding:10px 12px;font-size:13px;margin:10px 0}
+.observation-v4 .pv-sample-flag{display:block;color:var(--ink);background:var(--acid);border:2px solid var(--ink);font-size:13px;font-weight:900;padding:7px 12px;margin:0 0 13px;border-radius:8px}
+.observation-v4 .pv-ticket{display:flex;align-items:center;justify-content:space-between;gap:7px 13px;flex-wrap:wrap;font-size:12px;font-weight:800;padding:8px 0;border-bottom:2px solid var(--ink);margin-bottom:18px}
+
+/* Classic poster layout, colorful illustration and original splash. Long
+   articles keep legible straight text and use the old tilted section labels. */
+.observation-v4 .pv-report-front{--report-stock:#ff83be;--report-shadow:var(--pink);position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);align-items:center;gap:14px;margin:0 0 25px;padding:clamp(20px,3.4vw,35px);border:3px solid var(--ink);border-radius:22px 9px 22px 9px;box-shadow:5px 7px var(--report-shadow);background:var(--report-stock);color:var(--ink)}
+.observation-v4 .pv-report-front:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--dots);mask-image:linear-gradient(135deg,#000,transparent 32%,transparent 70%,#000)}
+.observation-v4 .pv-report-heading{min-width:0;z-index:1}
+.observation-v4 .pv-report-title{font-size:clamp(38px,5vw,68px);font-weight:950;line-height:1.13;letter-spacing:-.045em;margin:7px 0 12px;transform:skew(-5deg) rotate(-1deg);text-shadow:3px 3px white;max-width:100%}
+.observation-v4 .pv-report-subtitle{font-size:clamp(16px,1.6vw,21px);line-height:1.55;font-weight:700}
+.observation-v4 .pv-art-report{min-width:0;margin:0;text-align:center}
+.observation-v4 .pv-report-art{width:93%;max-width:340px;margin:auto}
+.observation-v4 .pv-art-report figcaption{font-size:10px;font-weight:850;line-height:1.5;position:relative;margin:0 auto;background:var(--ink);color:white;padding:6px 8px;max-width:100%;width:fit-content;border-radius:6px}
+.observation-v4 .pv-reading{width:min(100%,780px);margin:auto}
+.observation-v4 .pv-truth{position:relative;margin:31px 0 35px;background:#79efe5;border:3px solid var(--ink);border-radius:18px 8px 18px 8px;box-shadow:4px 5px var(--ink);padding:clamp(16px,3vw,28px)}
+.observation-v4 .pv-truth blockquote{font-size:clamp(28px,3.6vw,47px);font-weight:950;line-height:1.22;letter-spacing:-.04em;margin:10px 0 13px;white-space:pre-wrap}
+.observation-v4 .pv-truth p{font-size:15px;line-height:1.75;margin-top:8px}
+.observation-v4 .pv-evidence{display:inline-block;background:white;color:var(--ink);font-size:11px;font-weight:800;border:1px solid var(--ink);padding:4px 7px;border-radius:5px;margin:5px 0}
+.observation-v4 .pv-evidence[data-evidence=inferred]{color:var(--violet)}
+.observation-v4 .pv-prose{font-size:17px;line-height:1.85;white-space:pre-wrap;margin:14px 0;color:var(--ink)}
+.observation-v4 .pv-basis{border-left:3px solid var(--violet);font-size:13px;line-height:1.7;padding-left:12px}
+.observation-v4 .pv-private-tools{display:flex;flex-wrap:wrap;gap:6px 15px;border-top:2px solid var(--ink);padding:14px 0;margin:30px 0 0}
+.observation-v4 .pv-private-tools button{font-size:14px;font-weight:850;text-decoration:underline;text-underline-offset:4px}
+.observation-v4 .pv-private-tools .pv-danger{color:#8a1737}
+.observation-v4 .pv-form-grid{display:grid;gap:12px;margin:16px 0}
+.observation-v4 .pv-field textarea{min-height:90px;font-weight:400}
+.observation-v4 fieldset{min-width:0;border:2px solid var(--ink);border-radius:10px;padding:10px;margin:0}
+.observation-v4 fieldset legend{font-weight:900;font-size:16px;padding:0 6px}
+.observation-v4 .pv-editor h2{font-size:clamp(24px,4vw,32px);font-weight:950;margin-bottom:10px}
+.observation-v4 .pv-export{margin-top:32px;border:3px solid var(--ink);box-shadow:4px 5px var(--ink);background:#e8ff5e;border-radius:22px 9px 22px 9px;padding:clamp(14px,3vw,25px)}
+.observation-v4 .pv-export h2{font-size:clamp(26px,3.5vw,40px);font-weight:950;transform:skew(-5deg);margin:0 0 12px}
+.observation-v4 .pv-export-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:22px;align-items:start;margin-top:18px}
+.observation-v4 .pv-choice{display:flex;gap:8px;margin:10px 0 14px;min-width:0}
+.observation-v4 .pv-choice button{min-height:44px;flex:1;min-width:0;border:2px solid var(--ink);background:white;color:var(--ink);font-weight:900;font-size:13px;border-radius:11px;padding:7px}
+.observation-v4 .pv-choice button[aria-pressed=true]{background:var(--violet);color:white;box-shadow:2px 3px var(--ink)}
+.observation-v4 .pv-preview{min-height:140px;display:grid;place-items:center;border:3px solid var(--ink);box-shadow:4px 5px var(--pink);background:white;padding:9px;border-radius:12px;font-weight:750;font-size:13px}
+.observation-v4 .pv-preview img{display:block;max-width:100%;height:auto;max-height:650px}
+.observation-v4 .pv-check{display:flex;flex-direction:row;align-items:flex-start;gap:9px;min-height:44px;font-size:13px;font-weight:800;line-height:1.5}
+.observation-v4 .pv-check input{height:18px;width:18px;flex:0 0 18px;accent-color:var(--violet);margin:3px 0}
+.observation-v4 .pv-export-approval{grid-column:1/-1;border-top:2px solid var(--ink);padding-top:12px}
+
+/* Observation cards: five concise, clearly labeled sections. Keep actual
+   print-like stickers and saturated V2.3 colors; reading itself stays legible. */
+.observation-v4 .pv-report-front{--report-stock:#ff83be;--report-shadow:var(--pink)}
+.observation-v4 .pv-report-front .pv-basis{font-weight:650;color:var(--ink);border-left-color:var(--ink)}
+.observation-v4 .pv-report-front .pv-details summary{font-weight:900;color:var(--ink)}
+.observation-v4 .pv-report-title{font-size:clamp(34px,4.6vw,61px);overflow-wrap:anywhere}
+.observation-v4 .pv-reading{width:min(100%,880px)}
+.observation-v4 .pv-observation-block{border:3px solid var(--ink);box-shadow:4px 5px var(--ink);border-radius:20px 8px 20px 8px;margin:27px 0;background:white;padding:clamp(16px,3vw,25px)}
+.observation-v4 .pv-observation-block h2{font-size:clamp(24px,2.9vw,34px);font-weight:950;line-height:1.3;transform:skew(-5deg);background:var(--acid);padding:5px 9px;width:fit-content;max-width:100%;margin-bottom:13px}
+.observation-v4 .pv-observation-block h2>span{font-size:16px;flex:0 0 auto;white-space:nowrap;background:var(--ink);color:var(--acid);border-radius:5px;transform:rotate(-3deg);padding:4px 6px;margin-right:5px}
+.observation-v4 .pv-strengths h2{background:var(--aqua)}
+.observation-v4 .pv-blind-spots h2{background:#ff83be}
+.observation-v4 .pv-work h2{background:#c2a0ff}
+.observation-v4 .pv-point-list{list-style:none;margin:8px 0 0;padding:0;display:grid}
+.observation-v4 .pv-point-list>li{padding:12px 0;border-top:1px solid var(--border);min-width:0}
+.observation-v4 .pv-point-list>li:first-child{border-top:0}
+.observation-v4 .pv-point-list .pv-prose{font-size:17px;font-weight:650;line-height:1.7;margin:0 0 5px}
+.observation-v4 .pv-point-list h3{font-size:clamp(20px,2.5vw,25px);font-weight:900;margin:0 0 6px}
+.observation-v4 .pv-point-list .pv-details{border:0;padding:0}
+.observation-v4 .pv-point-list .pv-details summary{min-height:38px;padding:9px 0}
+.observation-v4 .pv-unknown{font-size:14px;line-height:1.65;color:var(--grey);border:1px dashed var(--grey);padding:12px;border-radius:8px;margin-top:12px}
+.observation-v4 .pv-work-facts{display:grid;grid-template-columns:minmax(90px,.3fr) minmax(0,1fr);gap:9px 12px;margin:11px 0}
+.observation-v4 .pv-work-facts dt{font-size:14px;font-weight:900;color:var(--ink)}
+.observation-v4 .pv-work-facts dd{font-size:16px;line-height:1.55;margin:0;overflow-wrap:anywhere}
+.observation-v4 .pv-actions-check{border-top:2px solid var(--ink);margin-top:10px;padding-top:13px}
+.observation-v4 .pv-actions-check h3{font-size:22px;font-weight:950;margin:0 0 8px}
+.observation-v4 .pv-actions-check ol,.observation-v4 .pv-ai-tips ul{font-size:15px;line-height:1.7;margin:8px 0;padding-left:22px}
+.observation-v4 .pv-actions-check li,.observation-v4 .pv-ai-tips li{margin:5px 0}
+.observation-v4 .pv-ai-tips{background:#e9ff79;border:2px solid var(--ink);border-radius:12px;padding:17px 20px;margin:24px 0}
+.observation-v4 .pv-ai-tips h2{font-size:22px;font-weight:900}
+.observation-v4 .pv-disclaimer{border-top:1px solid var(--border);padding-top:14px;margin:24px 0}
+.observation-v4 .pv-edit-entry{border-top:1px solid var(--border);padding:12px 0;margin-bottom:11px}
+.observation-v4 .pv-edit-entry:first-of-type{border-top:0}
+.observation-v4 .pv-stickers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.observation-v4 .pv-stickers button{flex-direction:column;min-width:0;justify-content:space-between;gap:2px;text-align:center;background:white;color:var(--ink);border:2px solid var(--ink);border-radius:10px;font-size:10px;font-weight:800;padding:5px;line-height:1.3;min-height:54px}
+.observation-v4 .pv-stickers button[aria-pressed=true]{background:var(--aqua);box-shadow:2px 2px var(--ink)}
+.observation-v4 .pv-stickers img{max-width:100%;width:80%;aspect-ratio:1;object-fit:contain}
+.observation-v4 .pv-stickers button:first-child{grid-column:1/-1;justify-content:center;min-height:44px;font-size:13px}
+.observation-v4 .pv-public-sticker{display:flex;align-items:center;gap:8px;margin:13px 0 0}
+.observation-v4 .pv-public-sticker img{width:72px;height:72px;object-fit:contain}
+.observation-v4 .pv-public-sticker figcaption{font-size:12px;font-weight:750}
+.observation-v4 .pv-sticker-picker{border-top:1px solid var(--ink)}
+.observation-v4 .pv-mast .pv-gallery-jump{width:auto;white-space:nowrap;flex-shrink:0}
+.observation-v4 .pv-mast .pv-gallery-jump svg{flex:none}
+.observation-v4 .pv-hero .pv-hero-guide{display:flex;align-items:center;gap:7px 15px;flex-wrap:wrap;margin:8px 0 0}
+.observation-v4 .pv-hero .pv-hero-guide .backup{min-height:44px;margin:0}
+.observation-v4 .pv-hero .pv-hero-guide details{min-width:0}
+.observation-v4 .pv-hero .pv-hero-guide details[open]{flex:0 0 100%;max-width:100%}
+.observation-v4 .pv-hero .intro .pv-local-flag{display:inline-block;margin:0 0 0 8px;padding:2px 5px;vertical-align:middle;white-space:nowrap}
+.observation-v4 .pv-hero .intro .pv-hero-note{margin-top:6px}
+@media(max-width:760px){
+ .observation-v4 .pv-wrap{width:calc(100% - 44px)}
+ .observation-v4 .pv-mast .pv-gallery-jump{font-size:13px;gap:6px}
+ .observation-v4[lang=en] .pv-hero h1{font-size:min(10.65vw,62px)}
+ .observation-v4 .pv-hero .actions .pv-primary{min-height:54px;font-size:18px;padding-inline:16px}
+ .observation-v4 .pv-hero .pv-hero-guide{justify-content:center;gap:3px 9px;margin-top:7px}
+ .observation-v4 .pv-hero .pv-hero-guide .backup,.observation-v4 .pv-hero .pv-hero-guide summary{font-size:12px;min-height:44px;padding:9px 0;margin:0}
+ .observation-v4 .pv-hero .intro .pv-hero-note{font-size:10px;margin:0 auto}
+ .observation-v4 .pv-hero .intro .pv-local-flag{font-size:9px;padding:2px 4px;margin-left:5px}
+ .observation-v4 .pv-hero .stage{margin-top:1px}
+ .observation-v4 .pv-stage-note{font-size:10px;margin:8px 0 0}
+ .observation-v4 .pv-workspace{padding:30px 0 46px}
+ .observation-v4 .pv-report-front{grid-template-columns:minmax(0,1fr);padding:17px 15px;gap:0}
+ .observation-v4 .pv-report-title{font-size:clamp(32px,8.5vw,55px)}
+ .observation-v4 .pv-report-art{width:min(66%,165px)}
+ .observation-v4 .pv-art-report figcaption{font-size:10px}
+ .observation-v4 .pv-ticket{font-size:11px;margin-bottom:13px}
+ .observation-v4 .pv-prose{font-size:16px;line-height:1.8}
+ .observation-v4 .pv-export-grid{grid-template-columns:minmax(0,1fr)}
+ .observation-v4 .pv-preview{margin-bottom:5px}
+ .observation-v4 .pv-work-facts{grid-template-columns:minmax(0,1fr);gap:4px}
+ .observation-v4 .pv-work-facts dd{margin-bottom:7px}
+ .observation-v4 .pv-observation-block h2{font-size:23px}
+ .observation-v4 .pv-point-list .pv-prose{font-size:16px}
+}
+@media(max-width:360px){
+ .observation-v4 .pv-wrap{width:calc(100% - 40px)}
+ .observation-v4 .pv-mast .pv-gallery-jump{font-size:12px}
+ .observation-v4 .pv-hero .actions .pv-primary{font-size:16px}
+ .observation-v4 .pv-hero .pv-hero-guide{gap:1px 6px}
+ .observation-v4 .pv-hero .pv-hero-guide .backup,.observation-v4 .pv-hero .pv-hero-guide summary{font-size:11px}
+ .observation-v4 .pv-hero .intro .pv-hero-note{font-size:9px}
+ .observation-v4 .pv-stage-note{font-size:9px}
+ .observation-v4 .pv-report-title{font-size:30px}
+ .observation-v4 .pv-stickers{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media print{
+ @page{margin:16mm}
+ body:has(.observation-v4){margin:0;background:white}
+ .observation-v4{background:white;color:black;min-height:auto;font-size:11pt}
+ .observation-v4 .pv-wrap,.observation-v4 .pv-workspace,.observation-v4 .pv-reading{width:100%;max-width:none;padding:0}
+ .observation-v4 .pv-mast,.observation-v4 .pv-foot,.observation-v4 .pv-partners,.observation-v4 .pv-print-hide,.observation-v4 .pv-editor,.observation-v4 .pv-status,.observation-v4 .pv-export{display:none!important}
+ .observation-v4 .pv-report-front{padding:14px;margin:0 0 10mm;box-shadow:none}
+ .observation-v4 .pv-report-title{font-size:27pt;transform:none}
+ .observation-v4 .pv-report-art{max-width:45mm}
+ .observation-v4 .pv-report-front,.observation-v4 .pv-observation-block,.observation-v4 .pv-point-list li{break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .observation-v4 .pv-art-report .art img{animation:none}
+ .observation-v4 .pv-prose{font-size:12pt;line-height:1.7}
+ .observation-v4 .pv-observation-block h2{break-after:avoid}
+}
+
+/* Optional follow-ups extend the existing observation cards, not the hero.
+   Four editorial groups, one report, no additional generation flow. */
+.observation-v4 .pv-crew-explanation{font-size:14px;font-weight:700;line-height:1.65;margin:-4px 0 19px;color:var(--ink)}
+.observation-v4 .pv-crew-group{margin:24px 0 0}
+.observation-v4 .pv-crew-group h3{display:flex;align-items:center;gap:12px;color:white;font-size:18px;font-weight:900;margin-bottom:8px}
+.observation-v4 .pv-crew-group h3 small{color:var(--acid);font-size:12px;font-weight:800}
+.observation-v4 .pv-crew-group .gallery{margin-top:0}
+.observation-v4 .pv-crew-group:nth-of-type(even) .gallery button:nth-child(1){--tint:#bb9aff}
+.observation-v4 .pv-crew-group:nth-of-type(even) .gallery button:nth-child(2){--tint:#e3ff5b}
+.observation-v4 .pv-crew-group:nth-of-type(even) .gallery button:nth-child(3){--tint:#ff78b4}
+.observation-v4 .pv-crew-group:nth-of-type(even) .gallery button:nth-child(4){--tint:#6dedeb}
+.observation-v4 .pv-report-method{color:var(--grey);font-size:12px;line-height:1.6;margin:0 0 13px}
+.observation-v4 .pv-followup{border:2px solid var(--ink);border-radius:10px;background:var(--paper);margin:15px 0 0;min-width:0}
+.observation-v4 .pv-followup summary{min-height:44px;cursor:pointer;font-size:14px;font-weight:900;line-height:1.4;padding:12px 11px;overflow-wrap:anywhere}
+.observation-v4 .pv-followup summary span{display:inline-block;background:var(--ink);color:var(--acid);font-size:10px;padding:3px 6px;border-radius:4px;margin-left:6px;vertical-align:middle}
+.observation-v4 .pv-followup>p{padding:0 11px 7px}
+.observation-v4 .pv-followup-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 11px 11px}
+.observation-v4 .pv-followup-options button{min-width:0;min-height:64px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;text-align:left;justify-items:start;gap:8px;padding:7px;border:1px solid var(--ink);border-radius:9px;background:white;color:var(--ink)}
+.observation-v4 .pv-followup-options button:hover{background:var(--aqua)}
+.observation-v4 .pv-followup-options button img{width:44px;height:44px;object-fit:contain}
+.observation-v4 .pv-followup-options button span{min-width:0;display:grid;gap:3px}
+.observation-v4 .pv-followup-options button b{font-size:13px;line-height:1.3;color:var(--ink)}
+.observation-v4 .pv-followup-options button small{font-size:11px;line-height:1.4;color:var(--grey)}
+.observation-v4 .pv-followup-options button svg{width:16px;height:16px}
+.observation-v4 .pv-observer-detail .pv-primary{margin:18px 0 0;width:100%;padding-inline:14px}
+.observation-v4 .pv-observer-detail .pv-status{margin:10px 0 0}
+.observation-v4 .pv-observer-detail .pv-followup-import{min-height:44px;margin-top:10px;color:var(--blue);font-weight:800;text-decoration:underline;text-underline-offset:3px;font-size:13px}
+.observation-v4 .pv-observer-detail textarea{min-height:120px;text-align:left;font-size:12px}
+.observation-v4 dialog{max-height:calc(100dvh - 24px);overflow:auto}
+.observation-v4 dialog .pv-observer-detail p.pv-small{font-size:12px;line-height:1.55}
+@media(max-width:760px){
+ .observation-v4 .pv-crew-explanation{font-size:13px;margin:0 0 13px}
+ .observation-v4 .pv-crew-group{margin:18px 0 0}
+ .observation-v4 .pv-crew-group h3{font-size:16px}
+ .observation-v4 .pv-followup-options{grid-template-columns:minmax(0,1fr)}
+ .observation-v4 .pv-observer-detail .pv-primary{font-size:14px}
+ .observation-v4 dialog .pv-observer-detail>img{width:min(65%,170px)}
+ .observation-v4 dialog>div{padding:23px 19px}
+}
+
+/* V4.3: amplify the existing ink-print vocabulary. No new art, libraries,
+   shaders or automatic motion. Keep the original print and reduced-motion
+   behavior; all visual additions are scoped to the new observation routes. */
+@media screen{
+ .observation-v4 .pv-mast .brand img{width:116px}
+ .observation-v4 .pv-hero .kicker{box-shadow:4px 4px var(--pink)}
+ .observation-v4 .pv-hero .pv-no-break{white-space:nowrap}
+ .observation-v4 .pv-hero .stage .art img{width:92%;filter:drop-shadow(3px 0 white) drop-shadow(-3px 0 white) drop-shadow(0 4px white) drop-shadow(0 -3px white) drop-shadow(7px 10px var(--ink))}
+ .observation-v4 .pv-hero .actions .pv-primary{box-shadow:6px 7px 0 var(--pink);font-weight:950;min-width:245px}
+ .observation-v4 .pv-hero .actions .pv-primary:active{transform:rotate(-2deg) translate(2px,2px);box-shadow:3px 4px 0 var(--pink)}
+ .observation-v4 .pv-hero .pager .circle:active{transform:translate(1px,2px);box-shadow:1px 1px var(--ink)}
+ .observation-v4 .pv-home .examples{isolation:isolate;position:relative}
+ .observation-v4 .pv-home .examples::before{content:"";position:absolute;left:calc(50% - 50vw);width:100vw;top:-8px;height:14px;background:var(--ink);clip-path:polygon(0 35%,100% 0,100% 55%,0 100%);pointer-events:none;z-index:-1}
+ .observation-v4 .examples .heading h2,.observation-v4 #atlas>h2{font-weight:950}
+ .observation-v4 .pv-crew-explanation{max-width:64ch;font-weight:750}
+ .observation-v4 .samples a{box-shadow:5px 6px var(--ink);border-width:3px}
+ .observation-v4 .samples a .figure{width:90%}
+ .observation-v4 .samples h3{font-weight:950;text-shadow:2px 2px white;font-size:clamp(23px,2.4vw,35px);text-wrap:balance;line-height:1.2}
+ .observation-v4 .samples p{font-size:15px;line-height:1.6;font-weight:650}
+ .observation-v4 .pv-partners .project{box-shadow:4px 5px var(--ink)}
+ .observation-v4 .pv-partners .project h3{line-height:1.27}
+ .observation-v4 .pv-partners .pv-promo-deal{display:inline-block;color:var(--ink);background:var(--pink);font-size:1.08em;font-weight:950;padding:2px 7px 3px;line-height:1.15;transform:skew(-6deg) rotate(-1deg);box-shadow:2px 2px var(--ink);white-space:nowrap;margin:1px 0 3px 2px}
+ .observation-v4 .pv-partners .project-foot{align-items:flex-end}
+ .observation-v4 .pv-crew-group h3{display:inline-flex;transform:skew(-6deg);padding:5px 11px;margin:1px 0 11px;background:var(--crew-accent,var(--acid));color:var(--ink);box-shadow:3px 3px white;font-weight:950;line-height:1.3}
+ .observation-v4 .pv-crew-group[data-crew-group="behavior"]{--crew-accent:var(--aqua)}
+ .observation-v4 .pv-crew-group[data-crew-group="strengths"]{--crew-accent:#ff83be}
+ .observation-v4 .pv-crew-group[data-crew-group="work"]{--crew-accent:#c2a0ff}
+ .observation-v4 .pv-crew-group .gallery button{border:2px solid var(--ink);box-shadow:2px 3px #ffffffb3}
+ .observation-v4 .pv-crew-group .gallery img{width:82%;filter:drop-shadow(2px 0 white) drop-shadow(-2px 0 white) drop-shadow(0 2px white)}
+ .observation-v4 .pv-crew-group .gallery strong{line-height:1.22;text-wrap:balance}
+ .observation-v4 .pv-crew-group .gallery .pv-observer-action{font-size:12px;font-weight:900;line-height:1.3}
+ .observation-v4 .pv-observer-detail h2{display:inline-flex;width:fit-content;max-width:100%;padding:5px 12px;background:var(--ink);color:white;transform:skew(-6deg) rotate(-1deg);font-size:clamp(21px,3vw,28px);box-shadow:3px 4px var(--pink);margin:7px 0 4px 7px}
+ .observation-v4 .pv-observer-detail .pv-primary:hover{transform:none}
+ .observation-v4 .pv-observer-detail>img{filter:drop-shadow(2px 0 white) drop-shadow(-2px 0 white) drop-shadow(0 2px white)}
+ .observation-v4 .pv-observer-detail p.pv-small{line-height:1.6}
+ .observation-v4 .pv-privacy-note{margin-top:0;border-top:0;padding:26px 0 29px}
+ .observation-v4 .pv-privacy-note h2{font-weight:950}
+ .observation-v4 .pv-privacy-note p{font-size:14px}
+ .observation-v4 .pv-foot{justify-content:space-between;gap:14px;padding-block:22px;font-size:14px}
+ .observation-v4 .pv-foot strong{margin:0}
+ .observation-v4 .pv-foot-note{font-weight:750;color:#eee9ff}
+ .observation-v4 .pv-page-title{font-weight:950;text-shadow:4px 4px var(--acid);text-wrap:balance}
+ .observation-v4 .pv-input-panel{box-shadow:5px 6px var(--violet);background:white}
+ .observation-v4 .pv-input-panel .pv-label{font-size:15px;font-weight:900}
+ .observation-v4 .pv-input-panel textarea:focus-visible,.observation-v4 .pv-export textarea:focus-visible{outline-color:var(--violet);outline-offset:2px}
+ .observation-v4 .pv-error{border:2px solid #7b162a;font-size:14px;line-height:1.5}
+ .observation-v4 .pv-error>p{margin:0;font-weight:750}
+ .observation-v4 .pv-error details{margin-top:5px}
+ .observation-v4 .pv-error details summary{font-size:12px;font-weight:800;cursor:pointer;min-height:44px;padding:8px 0}
+ .observation-v4 .pv-error .pv-error-detail{font-size:12px;line-height:1.5;white-space:pre-wrap}
+ .observation-v4 .pv-sample-flag{width:fit-content;border-radius:5px;transform:rotate(-1deg);box-shadow:2px 3px var(--ink);padding:6px 11px;background:var(--acid)}
+ .observation-v4 .pv-report-method{font-size:13px;line-height:1.5}
+ .observation-v4 .pv-limited{background:#fff8d7;border:2px dashed var(--ink);color:var(--ink);font-weight:750}
+ .observation-v4 .pv-report-title{font-weight:950;line-height:1.13;text-wrap:balance;overflow-wrap:anywhere}
+ .observation-v4 .pv-report-front{border-radius:20px 7px 20px 7px;border:3px solid var(--ink);box-shadow:6px 7px var(--pink)}
+ .observation-v4 .pv-report-front .pv-kicker{box-shadow:3px 4px var(--ink);border:1px solid white}
+ .observation-v4 .pv-report-art img{width:94%}
+ .observation-v4 .pv-report-front .pv-details{padding:0}
+ .observation-v4 .pv-report-action{display:flex;align-items:center;justify-content:center;gap:13px;flex-wrap:wrap;max-width:880px;margin:22px auto 17px}
+ .observation-v4 .pv-report-action .pv-primary{background:var(--ink);box-shadow:5px 6px var(--pink);font-size:16px;padding:12px 30px;min-height:52px}
+ .observation-v4 .pv-report-action .pv-primary:hover{background:var(--aqua);color:var(--ink)}
+ .observation-v4 .pv-report-action small{font-size:13px;color:var(--grey);font-weight:750}
+ .observation-v4 .pv-observation-block{--chapter:var(--acid);border-radius:18px 7px 18px 7px;box-shadow:5px 6px var(--chapter);margin-block:23px;padding:clamp(14px,2.5vw,23px)}
+ .observation-v4 .pv-strengths{--chapter:var(--aqua)}
+ .observation-v4 .pv-blind-spots{--chapter:#ff83be}
+ .observation-v4 .pv-work{--chapter:#c2a0ff}
+ .observation-v4 .pv-observation-block h2{background:var(--chapter);padding:6px 10px;transform:skew(-6deg);font-weight:950;box-shadow:3px 3px var(--ink);line-height:1.23}
+ .observation-v4 .pv-observation-block h2>span{font-size:18px;transform:none;box-shadow:2px 2px white;color:var(--acid)}
+ .observation-v4 .pv-point-list>li{padding:11px 0 8px}
+ .observation-v4 .pv-point-list .pv-details summary{min-height:44px;padding:11px 0}
+ .observation-v4 .pv-evidence{font-size:12px;line-height:1.3;font-weight:850;padding:4px 7px}
+ .observation-v4 .pv-work-facts dt:last-of-type{width:fit-content;background:#c2a0ff;border-left:3px solid var(--violet);padding:3px 7px}
+ .observation-v4 .pv-work-facts dd:last-of-type{font-weight:750}
+ .observation-v4 .pv-followup{border-left:4px solid var(--chapter,var(--pink));box-shadow:2px 2px var(--ink);background:var(--paper)}
+ .observation-v4 .pv-followup-options button{grid-template-columns:52px minmax(0,1fr) auto;min-height:68px;border-width:2px}
+ .observation-v4 .pv-followup-options button img{width:52px;height:52px}
+ .observation-v4 .pv-ai-tips{box-shadow:4px 5px var(--ink);background:#e9ff79;border-radius:16px 7px}
+ .observation-v4 .pv-private-tools{border-top:3px solid var(--ink);margin:20px 0 0;gap:5px 15px}
+ .observation-v4 .pv-private-tools button{font-size:13px;min-height:44px}
+ .observation-v4 .pv-export{border:3px solid var(--ink);box-shadow:5px 6px var(--pink);background:#e8ff5e;scroll-margin-top:14px}
+ .observation-v4 .pv-export h2{font-weight:950;text-shadow:2px 2px white}
+ .observation-v4 .pv-export>.pv-small{color:var(--ink);font-size:13px}
+ .observation-v4 .pv-export .pv-form-grid{gap:10px;margin:10px 0}
+ .observation-v4 .pv-export .pv-field{margin-bottom:0}
+ .observation-v4 .pv-export .pv-field textarea{height:102px;min-height:84px;max-height:none;resize:vertical}
+ .observation-v4 .pv-character-count{text-align:right;color:var(--ink);font-size:12px;font-weight:750;margin:-4px 0 0}
+ .observation-v4 .pv-preview{min-height:240px}
+ .observation-v4 .pv-preview-empty{display:grid;justify-items:center;gap:10px;max-width:200px;text-align:center;padding:18px;color:var(--ink)}
+ .observation-v4 .pv-preview-empty svg{width:34px;height:34px;color:var(--violet)}
+ .observation-v4 .pv-export-approval{border-top:3px solid var(--ink);background:#ffffff4a;border-radius:0 0 9px 9px;padding:13px 8px 4px}
+ .observation-v4 .pv-shared-cta{margin:17px 0 22px}
+ .observation-v4 .pv-shared-cta .pv-primary{background:var(--ink);box-shadow:5px 6px var(--pink);font-size:17px}
+ .observation-v4 .pv-shared-cta .pv-primary:hover{background:var(--aqua);color:var(--ink)}
+ @media(max-width:760px){
+  .observation-v4 .pv-mast .brand img{width:84px}
+  .observation-v4 .pv-hero .stage .art img{width:96%;filter:drop-shadow(3px 0 white) drop-shadow(-3px 0 white) drop-shadow(0 4px white) drop-shadow(0 -3px white) drop-shadow(5px 8px var(--ink))}
+  .observation-v4 .pv-hero .actions .pv-primary{min-width:0;box-shadow:5px 6px var(--pink)}
+  .observation-v4 .samples{gap:14px}
+  .observation-v4 .samples a{display:grid;grid-template-areas:"label label" "art title" "art text";grid-template-columns:minmax(85px,.40fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;text-align:left;align-items:center;gap:4px 10px;min-height:148px;padding:11px 12px;background:var(--paper)}
+  .observation-v4 .samples a>div{grid-area:label;min-width:0;margin-bottom:3px}
+  .observation-v4 .samples a>div img{width:54px;max-width:54px}
+  .observation-v4 .samples a .figure{grid-area:art;width:100%;max-width:116px;align-self:center}
+  .observation-v4 .samples a h3{grid-area:title;align-self:end;font-size:clamp(18px,5.2vw,23px);line-height:1.18;text-align:left;text-wrap:balance}
+  .observation-v4 .samples a p{grid-area:text;font-size:13px;line-height:1.5;align-self:start;margin:3px 0;text-wrap:pretty}
+  .observation-v4 .pv-partners .project{margin:0;box-shadow:3px 4px var(--ink)}
+  .observation-v4 .pv-partners .project-foot small{font-size:10px;line-height:1.4}
+  .observation-v4 .pv-crew-group h3{font-size:15px;margin-bottom:10px}
+  .observation-v4 .pv-crew-group .gallery{gap:10px}
+  .observation-v4 .pv-crew-group .gallery button{padding:9px 4px 12px;min-width:0}
+  .observation-v4 .pv-crew-group .gallery img{width:83%}
+  .observation-v4 .pv-crew-group .gallery .pv-observer-action{font-size:11px}
+  .observation-v4 .pv-crew-group .gallery strong{font-size:15px}
+  .observation-v4 .pv-observer-detail h2{font-size:23px}
+  .observation-v4 dialog .pv-observer-detail>img{width:min(68%,180px)}
+  .observation-v4 .pv-foot{gap:8px;font-size:13px;padding-block:20px}
+  .observation-v4 .pv-foot strong{width:100%}
+  .observation-v4 .pv-workspace{padding:24px 0 42px}
+  .observation-v4 .pv-sample-flag{font-size:12px;padding:5px 10px}
+  .observation-v4 .pv-report-title{font-size:clamp(30px,8vw,47px);line-height:1.17}
+  .observation-v4 .pv-report-front{padding:15px 14px}
+  .observation-v4 .pv-report-art{width:min(63%,150px)}
+  .observation-v4 .pv-report-action{gap:6px;margin:16px 0 12px;text-align:center}
+  .observation-v4 .pv-report-action .pv-primary{width:100%}
+  .observation-v4 .pv-report-action small{font-size:11px}
+  .observation-v4 .pv-observation-block{margin-block:20px;padding:15px}
+  .observation-v4 .pv-observation-block h2{font-size:clamp(20px,5.4vw,24px)}
+  .observation-v4 .pv-preview{min-height:140px}
+  .observation-v4 .pv-export .pv-field textarea{height:94px}
+  .observation-v4 .pv-shared-cta .pv-primary{width:100%}
+ }
+ @media(max-width:360px){
+  .observation-v4 .pv-mast .brand img{width:72px}
+  .observation-v4 .samples a{grid-template-columns:minmax(76px,.40fr) minmax(0,1fr);gap:4px 8px}
+  .observation-v4 .samples a p{font-size:12px}
+  .observation-v4 .samples a h3{font-size:18px}
+  .observation-v4 .pv-observation-block h2{font-size:19px}
+  .observation-v4 .pv-observation-block h2>span{font-size:16px}
+ }
+ @media(prefers-reduced-motion:reduce){
+  .observation-v4 *,.observation-v4 *::before,.observation-v4 *::after{animation:none!important;transition:none!important}
+ }
+}

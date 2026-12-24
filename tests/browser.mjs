@@ -130,7 +130,7 @@ for (const engine of engines) {
     for (const w of widths) {
       await p.setViewportSize({ width: w, height: w < 760 ? 844 : 940 })
       for (const [path, name] of [
-        ['/', 'home'],
+        ['/classic', 'home'],
         ['/ai', 'ai'],
         [url(good), 'result'],
         ['/import', 'import'],
@@ -162,7 +162,7 @@ for (const engine of engines) {
     }
     if (chrome)
       await ctx.grantPermissions(['clipboard-read', 'clipboard-write'])
-    await goto('/')
+    await goto('/classic')
     if (chrome) {
       await p.locator('.actions .primary').click()
       assert.match(
@@ -171,7 +171,7 @@ for (const engine of engines) {
       )
       assert.equal(
         await p.evaluate(() => navigator.clipboard.readText()),
-        'https://bige.life/ai/roast-me',
+        'https://bige.life/ai/bige-v1',
       )
     }
     await p.evaluate(() =>
