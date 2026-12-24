@@ -198,10 +198,23 @@ function App() {
         : t('BIGE · AI 人格镜像', 'BIGE · AI Personality Mirror')
   }, [lang])
   useEffect(() => {
-    const refresh = () => location.reload()
-    if (['/result', '/sample'].includes(path))
-      window.addEventListener('hashchange', refresh)
-    return () => window.removeEventListener('hashchange', refresh)
+    let reloading = false
+    const refresh = () => {
+      if (reloading) return
+      const nextPath = location.pathname.replace(/\/$/, '')
+      // Import creates a same-document history entry before the full reload.
+      // Back/forward must re-mount the correct route even when hash is unchanged.
+      if (nextPath !== path || ['/result', '/sample'].includes(path)) {
+        reloading = true
+        location.reload()
+      }
+    }
+    window.addEventListener('popstate', refresh)
+    window.addEventListener('hashchange', refresh)
+    return () => {
+      window.removeEventListener('popstate', refresh)
+      window.removeEventListener('hashchange', refresh)
+    }
   }, [])
   const props = { lang, t, en, home, imp, copy, toast, cancelCopy }
   return (
