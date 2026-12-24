@@ -67,18 +67,28 @@ function fixture(lang,id){
 }
 const caveat=lang=>lang==='zh'?'BIGE评分组合，非人口占比':'BIGE score combos, not population %'
 const hasCaveat=(texts,lang)=>texts.some(t=>t.includes(caveat(lang)))
-async function pixelsOnlyFooter(before,after){
+// WebKit can round the rotated header-logo antialiasing by one per channel
+// between separate render() calls. Source-derived logo bounds (cards.ts:313–316)
+// are [29.9,14.2]..[297.6,138.5], permit only <=4px raster margin and <=0.1% pixels.
+// Chromium has no exception; all non-logo/non-badge pixels and text remain exact.
+async function compareRepaint(before,after,allowBadge,webkitRounding){
   const a=await raw(before),b=await raw(after)
   assert.equal(a.info.width,1080);assert.equal(a.info.height,1350)
   assert.deepEqual(a.info,b.info)
-  let changes=0
+  let changes=0, logoRounding=0
   for(let i=0;i<a.data.length;i+=4){
-    if(a.data[i]===b.data[i]&&a.data[i+1]===b.data[i+1]&&a.data[i+2]===b.data[i+2]&&a.data[i+3]===b.data[i+3])continue
-    changes++
+    let delta=0
+    for(let k=0;k<4;k++)delta=Math.max(delta,Math.abs(a.data[i+k]-b.data[i+k]))
+    if(!delta)continue
     const x=(i/4)%1080,y=Math.floor(i/4/1080)
-    assert(x>=48&&x<710&&y>=1200&&y<1350,'badge cannot change character, quote, QR, or other poster area')
+    if(allowBadge&&x>=48&&x<710&&y>=1200&&y<1350){changes++;continue}
+    if(webkitRounding&&delta<=1&&x>=26&&x<=301&&y>=11&&y<=142){logoRounding++;continue}
+    assert.fail('re-render changed pixels outside the permitted badge region or one-level WebKit logo rounding')
   }
-  assert(changes>100,'opt-in changes the badge region')
+  assert(logoRounding<=Math.floor(1080*1350*0.001),'logo rounding changed more than 0.1% of pixels')
+  if(logoRounding)console.log('WebKit logo-only rounding',logoRounding,'pixels')
+  if(allowBadge)assert(changes>100,'opt-in changes the badge region')
+  else assert.equal(changes,0)
   return changes
 }
 try{
@@ -107,13 +117,14 @@ try{
       for(const [lang,id] of cases){
         const profile=fixture(lang,id),expected=badgeFor(profile,lang),pageURL=lang==='en'?'https://bige.life/?lang=en':'https://bige.life'
         const off=await draw(profile,undefined),off2=await draw(profile,false),on=await draw(profile,true)
-        assert.deepEqual(await raw(off.png),await raw(off2.png),'absent flag and false are identical')
+        await compareRepaint(off.png,off2.png,false,name==='webkit')
+        assert.deepEqual(off.texts,off2.texts,'absent flag and false have identical text')
         assert(!hasCaveat(off.texts,lang))
         const portion=expected.combination.percent.toFixed(id==='schrodinger'?4:5)
         assert(on.texts.includes(expected.label))
         assert(on.texts.includes('≈'+portion+'% '+caveat(lang)),'percentage and non-population disclosure must be a single text line')
         assert(on.texts.some(t=>t.includes(lang==='zh'?'八张表':'spreadsheets')),'roast remains visible')
-        const changed=await pixelsOnlyFooter(off.png,on.png)
+        const changed=await compareRepaint(off.png,on.png,true,name==='webkit')
         assert.equal(await decode(off.png),pageURL);qrCount++
         assert.equal(await decode(on.png),pageURL);qrCount++
         for(const width of quick?[360,320]:[720,540,390,320])for(const quality of quick?[75]:[70,75,95]){
@@ -132,7 +143,8 @@ try{
       const ordinary={v:1,lang:'en',e:'AAAA',d:18,j:24,r:31,c:20}
       for(const [profile,sample] of [[open,false],[ordinary,false],[fixture('en','full_throttle'),true]]){
         const off=await draw(profile,false,sample),on=await draw(profile,true,sample)
-        assert.deepEqual(await raw(off.png),await raw(on.png))
+        await compareRepaint(off.png,on.png,false,name==='webkit')
+        assert.deepEqual(off.texts,on.texts,'ineligible badge cannot change text')
         assert(!hasCaveat(on.texts,profile.lang))
       }
       assert.deepEqual(violations,[])
