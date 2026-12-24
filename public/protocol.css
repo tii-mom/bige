@@ -56,3 +56,57 @@ article {
   overflow-wrap: anywhere;
   padding-top: 24px;
 }
+
+/* Shared ink palette, with quiet paper for the readable protocol. */
+body {
+  background: #faf9f2;
+  color: #14121b;
+  border-top: 9px solid #deff19;
+}
+header {
+  border-bottom: 3px solid #14121b;
+  margin-bottom: 36px;
+}
+a,
+b {
+  color: #5020cc;
+}
+h1 {
+  transform: skew(-6deg);
+  text-shadow: 4px 4px #deff19;
+  font-weight: 950;
+}
+h2 {
+  background: #deff19;
+  transform: skew(-6deg);
+  padding: 0 10px;
+  line-height: 1.45;
+}
+button {
+  background: #6328f8;
+  border: 2px solid #14121b;
+  box-shadow: 3px 4px #14121b;
+  margin-bottom: 12px;
+}
+button:hover {
+  background: #22f3df;
+  color: #14121b;
+}
+section {
+  border-top: 2px solid #14121b;
+}
+@media (max-width: 480px) {
+  button {
+    float: none;
+    display: block;
+  }
+  h1 {
+    font-size: 36px;
+  }
+  header {
+    align-items: center;
+  }
+  header img {
+    width: 84px;
+  }
+}

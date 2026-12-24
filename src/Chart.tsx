@@ -12,7 +12,7 @@ export function Chart({ p }: { p: Profile }) {
         const n = p[k],
           a = axes[i],
           g = p.e[i],
-          color = ['#9eacff', '#ffc554', '#ff937f', '#97dbc2'][i]
+          color = ['#b699ff', '#deff19', '#ff70b1', '#22f3df'][i]
         return (
           <div className="dimension" key={k}>
             <div>

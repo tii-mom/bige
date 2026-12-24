@@ -17,6 +17,7 @@ import { parse, fragment } from './parse.ts'
 import { origin, render } from './cards.ts'
 import prompts from './prompts.json'
 import './style.css'
+import './ink.css'
 
 const icons = {
   copy: 'M9 9h11v12H9z M15 6V3H4v12h2',
