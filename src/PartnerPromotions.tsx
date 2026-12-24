@@ -1,3 +1,4 @@
+import { BusinessApplication } from './BusinessApplication'
 import type { Lang } from './model'
 import { promotions, type Placement } from './promotions'
 
@@ -57,6 +58,7 @@ export function PartnerPromotions({
           </article>
         ))}
       </div>
+      <BusinessApplication lang={lang} />
     </section>
   )
 }
