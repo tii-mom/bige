@@ -57,17 +57,23 @@ export async function render(p: Profile, opts: Options) {
   const code = classify(p),
     role = roles[code],
     en = p.lang === 'en'
-  const [art, logo] = await Promise.all([character(code), picture('/logo.svg')])
+  const [art, logo, splash] = await Promise.all([
+    character(code),
+    picture('/logo.svg'),
+    picture('/splash.svg').catch(() => null),
+  ])
   const canvas = document.createElement('canvas')
   const H = (canvas.height = opts.tall ? 1920 : 1350)
   canvas.width = 1080
   const ctx = canvas.getContext('2d')!
-  const ink = '#171717'
-  ctx.fillStyle = role[6]
-  ctx.fillRect(0, 0, 1080, H)
-  ctx.fillStyle = ctx.strokeStyle = ink
+  const ink = '#14121b',
+    acid = '#deff19',
+    pink = '#ff378b',
+    aqua = '#22f3df'
+  const roast = p.roast && p.roast !== 'u' ? p.roast : ''
+  const sample = location.pathname.startsWith('/sample')
   ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(logo, 60, 55, 184, 59)
+  ctx.lineJoin = 'round'
   function font(size: number, w: number) {
     ctx.font =
       w + ' ' + size + 'px Arial,"PingFang SC","Microsoft YaHei",sans-serif'
@@ -86,22 +92,215 @@ export async function render(p: Profile, opts: Options) {
     ctx.textAlign = align
     ctx.fillText(s, x, y)
   }
-  text('/   AI PERSONALITY', 259, 99, 29)
-  text(code, 1018, 100, 40, 900, 'right')
+
   const bottom = H - 180
-  ctx.lineWidth = 3
+  const punch = roast || (opts.showLine ? opts.line : '')
+  const rows: string[] = []
+  const chars = [...punch]
+  const limit = roast ? 12 : 21
+  while (chars.length) {
+    let cut = Math.ceil(chars.length / Math.ceil(chars.length / limit))
+    for (
+      let k = Math.min(limit, chars.length - 4);
+      k >= Math.max(4, cut - 3) && chars.length > limit;
+      k--
+    ) {
+      if (/[，。！；？：、,!? ]/.test(chars[k - 1])) {
+        cut = k
+        break
+      }
+    }
+    if (/[，。！？；：、,!?]/.test(chars[cut] || '')) cut++
+    rows.push(chars.splice(0, cut).join('').trim())
+  }
+  function rect(color: string, x: number, y: number, w: number, h: number) {
+    ctx.fillStyle = color
+    ctx.fillRect(x, y, w, h)
+  }
+  function tilted(x: number, y: number, a: number, draw: () => void) {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(a)
+    ctx.transform(1, 0, -0.08, 1, 0, 0)
+    draw()
+    ctx.restore()
+  }
+  const step = roast ? Math.min(128, 318 / rows.length) : 55
+  const band =
+    bottom -
+    (roast ? Math.max(300, step * rows.length + 62) : 235 + step * rows.length)
+  const colors = [acid, '#32f6de', '#ff70b5', '#ffec41']
+  const bg =
+    colors[
+      (Number(code[0] === 'B') +
+        2 * Number(code[1] === 'V') +
+        Number(code[2] === 'I') * 3) %
+        4
+    ]
+  rect(bg, 0, 0, 1080, H)
+  ctx.fillStyle = '#14121b28'
   ctx.beginPath()
-  ctx.moveTo(60, bottom)
-  ctx.lineTo(1020, bottom)
-  ctx.stroke()
-  const roast = p.roast && p.roast !== 'u' ? p.roast : ''
-  text('bige.life', 60, H - 73, 54, 900)
+  for (let y = 0; y < band + 100; y += 17)
+    for (let x = y % 34 ? 8 : 0; x < 1080; x += 17) {
+      const r = 4 * Math.max(0, 1 - Math.abs(y - 0.37 * x - 155) / 360)
+      ctx.moveTo(x + r, y)
+      ctx.arc(x, y, r, 0, Math.PI * 2)
+    }
+  ctx.fill()
+  // Offset print strokes along the sides of the colour field.
+  for (const mirror of [false, true]) {
+    ctx.save()
+    if (mirror) {
+      ctx.translate(1080, band)
+      ctx.rotate(Math.PI)
+    }
+    ctx.translate(0, band * 0.65)
+    ctx.fillStyle = ink
+    for (let i = 0; i < 5; i++) {
+      ctx.fill(new Path2D('M0 0 L' + (140 - i * 19) + ' -48 L0 16Z'))
+      ctx.translate(0, 25)
+    }
+    ctx.restore()
+  }
+  const mid = (band + 105) / 2
+  const side = Math.min(1140, (band + 110) * 1.14)
+  if (splash)
+    ctx.drawImage(
+      splash,
+      540 - side * 0.65,
+      mid - side * 0.51,
+      side * 1.3,
+      side * 1.02,
+    )
+  const size = Math.min(944, band - 126)
+  const sticker = document.createElement('canvas')
+  sticker.width = sticker.height = Math.ceil(size) + 40
+  const mask = sticker.getContext('2d')!
+  mask.drawImage(art, 20, 20, size, size)
+  mask.globalCompositeOperation = 'source-in'
+  mask.fillStyle = 'white'
+  mask.fillRect(0, 0, sticker.width, sticker.height)
+  const left = 540 - size / 2,
+    top = mid - size / 2 - 30
+  ctx.save()
+  ctx.shadowOffsetX = 11
+  ctx.shadowOffsetY = 17
+  ctx.shadowColor = ink
+  ctx.drawImage(sticker, left - 20, top - 20)
+  ctx.restore()
+  for (let a = 0; a < Math.PI * 2; a += Math.PI / 10)
+    ctx.drawImage(
+      sticker,
+      left - 20 + Math.cos(a) * 11,
+      top - 20 + Math.sin(a) * 11,
+    )
+  ctx.drawImage(art, left, top, size, size)
+  tilted(42, 48, -0.055, () => {
+    rect(ink, -5, -12, 256, 102)
+    rect('white', -11, -20, 256, 102)
+    ctx.drawImage(logo, 7, -1, 216, 69)
+  })
+  tilted(1018, 102, 0.055, () => {
+    rect(ink, -298, -78, 310, 104)
+    ctx.fillStyle = acid
+    text(code, -143, 1, 76, 950, 'center', 275)
+  })
+  // Slanted ink edge. The lower strip stays clear of the QR quiet zone.
+  ctx.fillStyle = ink
+  ctx.fill(
+    new Path2D(
+      'M0 ' +
+        (band + 12) +
+        ' l130 -22 -35 18 398 -40 -48 16 470 -49 -65 19 230 -22 V' +
+        H +
+        ' H0Z',
+    ),
+  )
+  const name = role[en ? 3 : 1]
+  if (roast) {
+    tilted(52, band - 25, -0.065, () => {
+      font(48, 900)
+      const tag = Math.min(640, ctx.measureText(name).width + 60)
+      rect(ink, 6, -62, tag, 87)
+      rect(aqua, 0, -70, tag, 87)
+      ctx.fillStyle = ink
+      text(name, 25, -7, 48, 900, 'left', tag - 50)
+    })
+    ctx.fillStyle = 'white'
+    text(
+      sample
+        ? en
+          ? 'SAMPLE'
+          : '创作示例'
+        : code === 'OPEN'
+          ? en
+            ? 'LIMITED'
+            : '仅限本次观察'
+          : en
+            ? 'MY AI SAID'
+            : '我的 AI 说',
+      1015,
+      band - 8,
+      32,
+      800,
+      'right',
+      300,
+    )
+    tilted(540, band + (bottom - band) / 2, -0.045, () => {
+      rows.forEach((row, i) => {
+        const last = i === rows.length - 1
+        const y = (i - (rows.length - 1) / 2) * step
+        if (last) rect(acid, -497, y - step * 0.48, 994, step * 0.97)
+        ctx.fillStyle = last ? ink : 'white'
+        text(row, 0, y + step * 0.29, step * 0.83, 950, 'center', 950)
+      })
+    })
+  } else {
+    tilted(540, band + 74, -0.045, () => {
+      ctx.fillStyle = pink
+      text(name, 6, 8, 118, 950, 'center', 954)
+      ctx.fillStyle = 'white'
+      text(name, 0, 0, 118, 950, 'center', 954)
+    })
+    rows.forEach((row, i) => {
+      ctx.fillStyle = 'white'
+      text(row, 540, band + 142 + i * step, 42, 700, 'center')
+    })
+    if (opts.showAxes)
+      keys.forEach((k, i) => {
+        const n = p[k],
+          x = 54 + i * 246
+        const label =
+          n === 'u' || (n >= 45 && n <= 55)
+            ? axes[i][en ? 3 : 0]
+            : axes[i][(en ? 3 : 0) + (n < 45 ? 1 : 2)]
+        ctx.fillStyle = 'white'
+        text(label, x, bottom - 66, 30, 750, 'left', 142)
+        ctx.fillStyle = [acid, aqua, pink, '#ba99ff'][i]
+        text(
+          n === 'u' ? '—' : String(n),
+          x + 218,
+          bottom - 66,
+          42,
+          900,
+          'right',
+        )
+        ctx.fillRect(x, bottom - 43, 218, 7)
+      })
+  }
+  rect(ink, 0, bottom, 1080, 180)
+  rect('#494553', 54, bottom, 972, 2)
+  ctx.fillStyle = acid
+  text('bige.life', 54, H - 72, 54, 950)
+  ctx.fillStyle = 'white'
   text(
     en ? 'What would your AI say?' : '你的 AI 又忍了你多久？',
-    300,
-    H - 76,
-    32,
-    600,
+    308,
+    H - 75,
+    35,
+    700,
+    'left',
+    525,
   )
   const qr = QRCode.create(origin, {
     errorCorrectionLevel: 'M',
@@ -124,135 +323,6 @@ export async function render(p: Profile, opts: Options) {
           q,
           q,
         )
-  if (roast) {
-    const split = [...roast]
-    const rows: string[] = []
-    while (split.length) {
-      const size =
-        split.length <= 12
-          ? split.length
-          : Math.ceil(split.length / Math.ceil(split.length / 12))
-      let end = size
-      for (
-        let k = Math.min(12, split.length - 4);
-        k >= Math.max(4, size - 3) && split.length > 12;
-        k--
-      ) {
-        if (/[，。！？；：、,!? ]/.test(split[k - 1])) {
-          end = k
-          break
-        }
-      }
-      if (/[，。！？；：、,!?]/.test(split[end] || '')) end++
-      rows.push(split.splice(0, end).join('').trim())
-    }
-    const band = H - 620
-    ctx.fillStyle = ink
-    ctx.fillRect(0, 0, 1080, band)
-    ctx.fillStyle = role[6]
-    text(
-      location.pathname.startsWith('/sample')
-        ? en
-          ? 'SAMPLE'
-          : '创作示例'
-        : en
-          ? 'MY AI ON ME'
-          : '我的 AI 终于不装了',
-      58,
-      94,
-      42,
-      900,
-    )
-    text('BIGE   /   UNFILTERED', 1020, 92, 28, 800, 'right')
-    const step = Math.min(132, 440 / rows.length)
-    rows.forEach((row, i) => {
-      ctx.fillStyle = i === rows.length - 1 ? '#DCFF42' : '#FFFDF5'
-      text(
-        row,
-        55,
-        band / 2 + 72 + (i - (rows.length - 1) / 2) * step,
-        Math.min(116, step * 0.88),
-        900,
-        'left',
-        965,
-      )
-    })
-    ctx.drawImage(art, 540, band - 50, 484, 484)
-    ctx.fillStyle = ink
-    text(code, 60, band + 124, 50, 900)
-    text(role[en ? 3 : 1], 60, band + 246, 87, 900, 'left', 480)
-    text(
-      code === 'OPEN'
-        ? en
-          ? 'Limited evidence'
-          : '仅限本次观察'
-        : role[en ? 2 : 0],
-      60,
-      band + 325,
-      37,
-      600,
-    )
-  } else {
-    let y = bottom - 46
-    if (opts.showAxes) {
-      keys.forEach((k, i) => {
-        const x = 60 + i * 243,
-          n = p[k]
-        const label =
-          n === 'u' || (n >= 45 && n <= 55)
-            ? axes[i][en ? 3 : 0]
-            : axes[i][(en ? 3 : 0) + (n < 45 ? 1 : 2)]
-        text(label, x, y - 31, 27)
-        text(n === 'u' ? '—' : String(n), x + 216, y - 31, 27, 600, 'right')
-        ctx.fillStyle = '#17171742'
-        ctx.fillRect(x, y, 216, 6)
-        ctx.fillStyle = ink
-        if (n !== 'u') {
-          ctx.beginPath()
-          ctx.arc(x + 6 + 2.04 * n, y + 3, 11, 0, 7)
-          ctx.fill()
-        }
-      })
-      y -= 107 + (opts.tall ? 70 : 0)
-    }
-    const lines: string[] = []
-    if (opts.showLine && opts.line) {
-      font(39, 500)
-      let row = ''
-      for (const token of opts.line.match(/[a-zA-Z]+ ?|./gu) ?? []) {
-        if (ctx.measureText(row + token).width > 950) {
-          if (row.trim()) lines.push(row.trim())
-          row = ''
-        }
-        for (const ch of token) {
-          if (ctx.measureText(row + ch).width > 950) {
-            lines.push(row)
-            row = ''
-          }
-          row += ch
-        }
-      }
-      if (row.trim()) lines.push(row.trim())
-    }
-    const step = 55
-    for (const row of lines.reverse()) {
-      text(row, 540, y, 39, 500, 'center')
-      y -= step
-    }
-    const titleY = y - 21
-    text(role[en ? 3 : 1], 540, titleY, opts.tall ? 138 : 123, 900, 'center')
-    const top = opts.name ? 214 : 132
-    if (opts.name) text(opts.name, 540, 189, 44, 700, 'center')
-    const area = titleY - 128 - top
-    const width = Math.min(1020, area * 1.06)
-    ctx.drawImage(
-      art,
-      540 - width / 2,
-      top + (area - width) * 0.5 + width * 0.015,
-      width,
-      width,
-    )
-  }
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(Error('PNG'))), 'image/png'),
   )
