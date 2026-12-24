@@ -474,3 +474,55 @@ footer :focus-visible {
     font-size: 14px;
   }
 }
+
+.promotions .apply {
+  margin-top: 18px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: white;
+}
+.apply summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 16px;
+  font-size: clamp(14px, 1.45vw, 19px);
+  font-weight: 800;
+  list-style: none;
+}
+.apply summary::-webkit-details-marker {display:none}
+.apply summary span {
+  color: var(--ink);
+  background: var(--acid);
+  font-size: 14px;
+  padding: 8px 14px;
+  border-radius: 24px;
+  flex: none;
+}
+.apply summary span::after {content: ' ＋'}
+.apply[open] summary span::after {content: ' −'}
+.apply summary:hover span {background: var(--aqua)}
+.apply summary:focus-visible {outline: 3px solid var(--violet);outline-offset: 3px}
+.apply .apply-body {padding: 4px 16px 16px;font-size: 15px;line-height:1.6}
+.apply-body p {margin: 0 0 10px;color: white;font-size: inherit}
+
+@media(max-width:480px){
+  .apply summary {padding: 9px 10px}
+  .apply summary span {font-size: 13px;padding: 7px 10px}
+}
+.apply summary {line-height: 1.4}
+.apply form {display:grid; grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.apply label {display:grid;gap:6px;min-width:0;font-size:14px;color:white}
+.apply .wide {grid-column:1/-1}
+.apply :is(input:not([type=checkbox]),select,textarea) {
+  width:100%;min-width:0;min-height:44px;padding:10px 12px;border-radius:9px;
+  color:var(--ink);background:white;font:inherit;font-size:16px;margin:0;border:none;
+}
+.apply textarea {height:auto;min-height:92px;resize:vertical}
+.apply .consent {display:flex;align-items:flex-start;gap:10px}
+.apply input[type=checkbox] {width:19px;height:19px;flex:none;margin:2px 0;accent-color:var(--acid)}
+.apply button:disabled {background:#393742;color:#eee;padding:12px 18px;border-radius:24px;justify-self:start;cursor:not-allowed;opacity:1}
+.apply :is(input,textarea,select):focus-visible {outline:3px solid var(--acid);outline-offset:2px}
+@media(max-width:600px){.apply form{grid-template-columns:minmax(0,1fr)}}

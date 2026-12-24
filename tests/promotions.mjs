@@ -91,7 +91,7 @@ for (const [version, baseURL] of [
                 )
                 .waitFor({ state: 'attached' })
               assert.equal(await module.count(), 1)
-              assert.equal(await module.locator('a').count(), 2)
+              assert.equal(await module.locator('.project a').count(), 2)
               assert.match(
                 await module.innerText(),
                 lang === 'zh'
@@ -122,10 +122,21 @@ for (const [version, baseURL] of [
                   ),
                 ),
               )
+              const apply = module.locator('.apply summary')
+              await apply.focus()
+              await p.keyboard.press('Enter')
+              assert(await module.locator('.apply-body button').isDisabled())
+              assert(!await module.locator('[name=consent]').isChecked())
+              assert.equal(await module.locator('form [required]').count(),5)
+              assert.equal(await module.locator('form').getAttribute('action'),null)
+              if (engine===chromium && place==='home' && lang==='zh' && [390,1440].includes(width))
+                await module.screenshot({path: out + '/form-' + width + '.png'})
+              assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+              await p.keyboard.press('Enter')
               assert.equal(external.length, 0)
               if (width === 390 && lang === 'zh') {
                 for (const [i, target] of targets.entries()) {
-                  const a = module.locator('a').nth(i)
+                  const a = module.locator('.project a').nth(i)
                   assert.equal(await a.getAttribute('href'), target)
                   assert.equal(
                     await a.getAttribute('rel'),
