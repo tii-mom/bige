@@ -1,0 +1,33 @@
+{
+  "name": "bige",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node scripts/art.mjs && node scripts/protocol.mjs",
+    "dev": "npm run generate && vite",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "build": "npm run generate && npm run typecheck && vite build && node scripts/routes.mjs",
+    "preview": "vite preview",
+    "accept": "node tests/browser.mjs && node tests/resilience.mjs",
+    "sheet": "node scripts/sheet.mjs",
+    "build:protocol": "npm run generate && npm run typecheck && vite build --mode protocol --outDir output/protocol-check/site --emptyOutDir && node scripts/routes.mjs preview"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "ajv": "^8.20.0",
+    "jsqr": "^1.4.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

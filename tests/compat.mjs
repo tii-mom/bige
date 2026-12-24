@@ -1,0 +1,29 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { requestCard } from '../src/compat.ts'
+const host = 'https://bige.life'
+const browser = await chromium.launch()
+try {
+  const page = await browser.newPage({
+    permissions: ['clipboard-read', 'clipboard-write'],
+    viewport: { width: 390, height: 844 },
+  })
+  page.setDefaultTimeout(7500)
+  for (const route of ['/ai/my-five', '/ai/bige-v1', '/ai/roast-me']) {
+    const res = await page.request.get(host + route)
+    assert.equal(res.status(), 200)
+    assert.match(res.headers()['content-type'], /text\/html/)
+    assert.ok(
+      (await res.text()).includes(requestCard(host).replaceAll('&', '&amp;')),
+    )
+    console.log(route, res.headers()['cache-control'])
+  }
+  await page.goto(host)
+  await page.locator('.intro .primary').click()
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+  assert.equal(await clipboard(), host + '/ai/roast-me')
+  assert.equal(await page.locator('.localRequest').count(), 0)
+  console.log('single URL verified')
+} finally {
+  await browser.close()
+}

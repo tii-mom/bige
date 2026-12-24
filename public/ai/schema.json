@@ -1,0 +1,370 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BIGE v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "d",
+    "j",
+    "r",
+    "c",
+    "e",
+    "lang"
+  ],
+  "dependentRequired": {
+    "who": [
+      "think",
+      "gift",
+      "twist",
+      "grow"
+    ],
+    "think": [
+      "who",
+      "gift",
+      "twist",
+      "grow"
+    ],
+    "gift": [
+      "who",
+      "think",
+      "twist",
+      "grow"
+    ],
+    "twist": [
+      "who",
+      "think",
+      "gift",
+      "grow"
+    ],
+    "grow": [
+      "who",
+      "think",
+      "gift",
+      "twist"
+    ]
+  },
+  "properties": {
+    "who": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 36
+    },
+    "think": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 36
+    },
+    "gift": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 36
+    },
+    "twist": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 36
+    },
+    "grow": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 36
+    },
+    "v": {
+      "const": 1
+    },
+    "d": {
+      "description": "Drive 0 Seek / 100 Build",
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "const": "u"
+        }
+      ]
+    },
+    "j": {
+      "description": "Judgment 0 Evidence / 100 Values",
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "const": "u"
+        }
+      ]
+    },
+    "r": {
+      "description": "Rhythm 0 Deepen / 100 Iterate",
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "const": "u"
+        }
+      ]
+    },
+    "c": {
+      "description": "Connection 0 Autonomy / 100 Co-create",
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "const": "u"
+        }
+      ]
+    },
+    "e": {
+      "type": "string",
+      "pattern": "^[ALN]{4}$"
+    },
+    "lang": {
+      "enum": [
+        "zh",
+        "en"
+      ]
+    },
+    "line": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 56,
+      "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+$"
+    },
+    "roast": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "pattern": "^A"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "d": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "pattern": "^N"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "d": {
+            "const": "u"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "pattern": "^.A"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "j": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "pattern": "^.N"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "j": {
+            "const": "u"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "pattern": "^..A"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "r": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "pattern": "^..N"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "r": {
+            "const": "u"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "pattern": "^...A"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "c": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "pattern": "^...N"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "c": {
+            "const": "u"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "roast"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "line"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "NNNN"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "roast": {
+            "const": "u"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "who"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "line"
+          ]
+        },
+        "properties": {
+          "who": {
+            "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+$"
+          },
+          "think": {
+            "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+$"
+          },
+          "gift": {
+            "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+$"
+          },
+          "twist": {
+            "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+$"
+          },
+          "grow": {
+            "pattern": "^(?!.*(?:[0-9][ -]?){6})(?!.*[a-zA-Z0-9]\\.[a-zA-Z]{2})(?!.*[hH][tT][tT][pP][sS]?:)(?! +$)[\\p{L}\\p{M}\\p{N} ，。！？、：；“”‘’（）《》…—,.!?'\"():;\\-]+$"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "pattern": "^NNNN$"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "who": {
+            "const": "u"
+          },
+          "think": {
+            "const": "u"
+          },
+          "gift": {
+            "const": "u"
+          },
+          "twist": {
+            "const": "u"
+          },
+          "grow": {
+            "const": "u"
+          }
+        }
+      }
+    }
+  ]
+}
