@@ -100,7 +100,7 @@ for(const engine of engines){
     await button('生成人格卡片').click();await image()
     assert.equal(new URL(p.url()).search,'')
     assert(!p.url().includes('roast')&&!p.url().includes('who'))
-    assert(await p.getByText('合成私下观察',{exact:true}).isVisible())
+    assert((await p.locator('.reading').innerText()).includes(fixtures.who))
     assert((await p.locator('.poster img').getAttribute('alt')).includes(fixtures.roast))
     const before=await download()
     await button('从海报和发帖文案隐藏').click();await image()

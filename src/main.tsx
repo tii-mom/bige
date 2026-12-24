@@ -131,7 +131,7 @@ function read() {
     return (e as Error).message
   }
 }
-const initial = ['/result', '/sample'].includes(path) ? read() : null
+let initial = ['/result', '/sample'].includes(path) ? read() : null
 function App() {
   const [lang, setLang] = useState<Lang>(
     historyLang() ||
@@ -140,6 +140,10 @@ function App() {
   )
   const [result, setResult] = useState(initial)
   const [cleared, setCleared] = useState(false)
+  const clearedHeading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (cleared) clearedHeading.current?.focus()
+  }, [cleared])
   function chooseLang(next: Lang) {
     setLang(next)
     history.replaceState({ ...history.state, uiLang: next }, '', location.href)
@@ -162,6 +166,7 @@ function App() {
   function clearResult() {
     cancelCopy()
     history.replaceState(null, '', location.pathname)
+    initial = null
     setResult(null)
     setCleared(true)
   }
@@ -227,7 +232,9 @@ function App() {
       <main>
         {cleared ? (
           <section className="document">
-            <h1>{t('本条结果已清除', 'This result was cleared')}</h1>
+            <h1 ref={clearedHeading} tabIndex={-1}>
+              {t('本条结果已清除', 'This result was cleared')}
+            </h1>
             <p role="status">
               {t(
                 '当前浏览记录已移除本条结果。已保存或发送的内容无法撤回。',
@@ -608,8 +615,8 @@ function reason(id: string, t: Props['t']) {
       )
     case 'size':
       return t(
-        '内容为空或超过 2048 个字符。',
-        'Empty input or more than 2048 characters.',
+        '结果内容为空或过长。请只粘贴 BIGE 结果链接、参数或 JSON。',
+        'The result is empty or too long. Paste only a BIGE result link, parameters or JSON.',
       )
     case 'evidence':
       return t(
