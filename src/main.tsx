@@ -752,7 +752,10 @@ function Result({
   const clearFocus = useRef<HTMLElement | null>(null)
   const [ready, setReady] = useState<{ blob: Blob; url: string; id: string }>(),
     [failed, fail] = useState(false),
-    [attempt, retry] = useState(0),
+    [request, setRequest] = useState<{ attempt: number; budget?: number }>({
+      attempt: 0,
+    }),
+    [quickChoice, setQuickChoice] = useState(false),
     [sharing, setSharing] = useState(false),
     [updating, setUpdating] = useState(true),
     [longWait, setLongWait] = useState(false),
@@ -801,6 +804,10 @@ function Result({
     fail(false)
     setUpdating(true)
     setLongWait(false)
+    setQuickChoice(false)
+    const quickTimer = window.setTimeout(() => {
+      if (live) setQuickChoice(true)
+    }, 2000)
     const waiting = window.setTimeout(() => {
       if (live) setLongWait(true)
     }, 8000)
@@ -812,6 +819,9 @@ function Result({
     }, 18000)
     render(publicProfile, {
       ...opts,
+      ...(request.budget === undefined
+        ? {}
+        : { imageTimeoutMs: request.budget }),
       signal: controller.signal,
       onFallback: () => {
         if (live && !controller.signal.aborted) fallback = true
@@ -833,6 +843,7 @@ function Result({
       .finally(() => {
         clearTimeout(timeout)
         clearTimeout(waiting)
+        clearTimeout(quickTimer)
         if (live) setUpdating(false)
       })
     return () => {
@@ -840,10 +851,15 @@ function Result({
       controller.abort()
       clearTimeout(timeout)
       clearTimeout(waiting)
+      clearTimeout(quickTimer)
     }
-  }, [id, attempt])
+  }, [id, request])
   const current = ready?.id === id ? ready : null
   const fileName = 'BIGE-' + code + '.png'
+  function retryDrawing(budget = 5000) {
+    if (!shareLock.current)
+      setRequest((previous) => ({ attempt: previous.attempt + 1, budget }))
+  }
   function toggleCaption() {
     if (shareLock.current) return
     cancelCopy()
@@ -898,7 +914,7 @@ function Result({
             src={current.url}
           />
         ) : failed ? (
-          <button onClick={() => retry(attempt + 1)}>
+          <button onClick={() => retryDrawing()}>
             {t('加载失败，点击重试', 'Load failed. Retry')}
           </button>
         ) : (
@@ -914,8 +930,17 @@ function Result({
                     'Drawing your card. Slow networks may take a few seconds…',
                   )}
             </span>
+            {quickChoice && request.budget !== 250 && (
+              <button
+                className="link"
+                type="button"
+                onClick={() => retryDrawing(250)}
+              >
+                {t('立即生成简版', 'Make a simplified card now')}
+              </button>
+            )}
             {longWait && (
-              <button className="link" onClick={() => retry((n) => n + 1)}>
+              <button className="link" onClick={() => retryDrawing()}>
                 {t('重新绘制', 'Retry drawing')}
               </button>
             )}
@@ -997,7 +1022,7 @@ function Result({
               className="link"
               type="button"
               disabled={updating || sharing}
-              onClick={() => retry((n) => n + 1)}
+              onClick={() => retryDrawing()}
             >
               {t('重试高清', 'Retry high quality')}
             </button>
