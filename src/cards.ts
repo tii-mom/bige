@@ -2,6 +2,7 @@ import QRCode from 'qrcode'
 import atlas from './gen2.webp'
 import fallbackAtlas from './gen2-fallback.webp?inline'
 import vectors from './vectors.json'
+import { badgeFor } from './badges.ts'
 import { codes, classify, roles, keys, axes, type Profile } from './model.ts'
 export const origin = 'https://bige.life'
 
@@ -146,6 +147,8 @@ export type Options = {
   showAxes: boolean
   name: string
   line: string
+  /** Explicit opt-in only; eligibility and all public text are derived locally. */
+  showSpecialBadge?: boolean
   signal?: AbortSignal
   /** Allows the current preview to disclose a successful simplified render. */
   onFallback?: (kind: 'art' | 'logo' | 'splash') => void
@@ -410,6 +413,23 @@ export async function render(p: Profile, opts: Options) {
     en ? 'What would your AI say?' : '你的 AI 又忍了你多久？',
     54, bottom + 188, 44, 700, 'left', brandWidth,
   )
+  // Reuse the otherwise empty part of the left brand strip. No layout
+  // shift, no extra network/QR data, and no text from any user profile notes.
+  if (opts.showSpecialBadge === true && !sample) {
+    const badge = badgeFor(p, p.lang)
+    const math = badge?.combination
+    if (badge && badge.id !== 'mystery' && math) {
+      const percent = math.percent.toFixed(badge.id === 'schrodinger' ? 4 : 5)
+      rect('#ba99ff', 54, bottom + 215, 7, 44)
+      ctx.fillStyle = '#e7e2f0'
+      text(badge.label + ' · ≈ ' + percent + '%', 78, bottom + 248, 34, 800, 'left', brandWidth - 24)
+      ctx.fillStyle = '#e7e2f0'
+      text(
+        en ? 'Math score combos · not a population rate' : '数学分数组合 · 非真实人群比例',
+        54, bottom + 294, 31, 650, 'left', brandWidth,
+      )
+    }
+  }
   ctx.fillStyle = '#fff'
   ctx.fillRect(qrX, qrY, qrSize, qrSize)
   ctx.fillStyle = ink

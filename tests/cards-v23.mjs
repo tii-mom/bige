@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs'
+import { resolve, extname } from 'node:path'
+import { build } from 'vite'
+import { chromium, webkit } from 'playwright'
+import sharp from 'sharp'
+import jsQR from 'jsqr'
+import { badgeFor } from '../src/badges.ts'
+
+// A private, local production-bundled test harness for the actual render()
+// entry point. Nothing in this output is part of the application deployment.
+mkdirSync('output', {recursive:true})
+const harness=resolve('output/cards-v23-harness.html')
+const out=resolve('output/cards-v23-harness-dist')
+writeFileSync(harness,`<!doctype html><meta charset="utf-8"><script type="module">
+import { render } from '/src/cards.ts'
+window.renderCandidate = async ({profile, showBadge, sample}) => {
+  const old = location.pathname
+  if (sample) history.replaceState(null,'','/sample')
+  const texts = []
+  const proto=CanvasRenderingContext2D.prototype, original=proto.fillText
+  proto.fillText=function(s,...args){texts.push(String(s));return original.call(this,s,...args)}
+  try {
+    const blob=await render(profile,{tall:false,showLine:false,showAxes:true,name:'',line:'',
+      ...(showBadge===undefined?{}:{showSpecialBadge:showBadge})})
+    const data=await new Promise((resolve,reject)=>{const r=new FileReader(); r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})
+    return {png:data.split(',')[1],texts}
+  } finally {
+    proto.fillText=original
+    if(sample) history.replaceState(null,'',old)
+  }
+}
+</script>`)
+await build({configFile:false,logLevel:'warn',build:{outDir:out,emptyOutDir:true,rollupOptions:{input:harness}}})
+mkdirSync(out+'/gen2',{recursive:true})
+copyFileSync('public/logo.svg',out+'/gen2/logo.svg')
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.css':'text/css'}
+const server=createServer((req,res)=>{
+  try{
+    const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname)
+    const f=resolve(out,'.'+pathname)
+    if(!f.startsWith(out+'/'))throw Error('path')
+    res.writeHead(200,{'Content-Type':types[extname(f)]||'application/octet-stream'})
+    res.end(readFileSync(f))
+  }catch{res.writeHead(404).end()}
+})
+await new Promise(r=>server.listen(0,'127.0.0.1',r))
+const base='http://127.0.0.1:'+server.address().port
+const engines=(process.env.BIGE_TEST_ENGINES||'chromium,webkit').split(/[, ]+/).filter(Boolean)
+async function launch(name){
+  if(name==='webkit')return webkit.launch()
+  if(process.env.BIGE_CHROMIUM_PACKAGE){
+    const pkg=(await import(process.env.BIGE_CHROMIUM_PACKAGE)).default
+    return chromium.launch({args:pkg.args,executablePath:process.env.BIGE_CHROMIUM_EXECUTABLE||await pkg.executablePath()})
+  }
+  if(process.env.BIGE_CHROMIUM_EXECUTABLE)return chromium.launch({executablePath:process.env.BIGE_CHROMIUM_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage']})
+  return chromium.launch()
+}
+const raw=async b=>sharp(b).ensureAlpha().raw().toBuffer({resolveWithObject:true})
+const decode=async b=>{const {data,info}=await raw(b);return jsQR(new Uint8ClampedArray(data),info.width,info.height)?.data}
+function fixture(lang,id){
+  const scores=id==='schrodinger'?[45,55,50,20]:[98,1,97,3]
+  return {v:1,lang,e:'AAAA',d:scores[0],j:scores[1],r:scores[2],c:scores[3],
+    roast:lang==='zh'?'你追求简单，顺手建了八张表。':'One idea. Eight spreadsheets.'}
+}
+const caveat=lang=>lang==='zh'?'数学分数组合 · 非真实人群比例':'Math score combos · not a population rate'
+async function pixelsOnlyFooter(before,after){
+  const a=await raw(before),b=await raw(after)
+  assert.equal(a.info.width,1080);assert.equal(a.info.height,1350)
+  assert.deepEqual(a.info,b.info)
+  let changes=0
+  for(let i=0;i<a.data.length;i+=4){
+    if(a.data[i]===b.data[i]&&a.data[i+1]===b.data[i+1]&&a.data[i+2]===b.data[i+2]&&a.data[i+3]===b.data[i+3])continue
+    changes++
+    const x=(i/4)%1080,y=Math.floor(i/4/1080)
+    assert(x>=48&&x<710&&y>=1200&&y<1350,'badge cannot change character, quote, QR, or other poster area')
+  }
+  assert(changes>100,'opt-in changes the badge region')
+  return changes
+}
+try{
+  for(const name of engines){
+    const browser=await launch(name)
+    try{
+      const ctx=await browser.newContext({viewport:{width:390,height:844}})
+      const p=await ctx.newPage()
+      const violations=[]
+      await p.route('**/*',r=>{
+        const u=new URL(r.request().url())
+        if(['blob:','data:'].includes(u.protocol))return r.continue()
+        if(u.origin!==base||r.request().method()!=='GET'||u.search||u.hash){violations.push(u.pathname);return r.abort()}
+        return r.continue()
+      })
+      await p.goto(base+'/output/cards-v23-harness.html')
+      await p.waitForFunction(()=>typeof window.renderCandidate==='function')
+      const draw=async(profile,showBadge,sample=false)=>{
+        const result=await p.evaluate(args=>window.renderCandidate(args),{profile,showBadge,sample})
+        return {png:Buffer.from(result.png,'base64'),texts:result.texts}
+      }
+      let qrCount=0
+      for(const lang of ['zh','en'])for(const id of ['schrodinger','full_throttle']){
+        const profile=fixture(lang,id),expected=badgeFor(profile,lang),pageURL=lang==='en'?'https://bige.life/?lang=en':'https://bige.life'
+        const off=await draw(profile,undefined),off2=await draw(profile,false),on=await draw(profile,true)
+        assert.deepEqual(await raw(off.png),await raw(off2.png),'absent flag and false are identical')
+        assert(!off.texts.includes(caveat(lang)))
+        const portion=expected.combination.percent.toFixed(id==='schrodinger'?4:5)
+        assert(on.texts.includes(expected.label+' · ≈ '+portion+'%'))
+        assert(on.texts.includes(caveat(lang)))
+        assert(on.texts.some(t=>t.includes(lang==='zh'?'八张表':'spreadsheets')),'roast remains visible')
+        const changed=await pixelsOnlyFooter(off.png,on.png)
+        assert.equal(await decode(off.png),pageURL);qrCount++
+        assert.equal(await decode(on.png),pageURL);qrCount++
+        for(const width of [720,540,390,320])for(const quality of [70,75,95]){
+          const b=await sharp(on.png).resize({width}).jpeg({quality}).toBuffer()
+          assert.equal(await decode(b),pageURL,id+' '+lang+' '+width+'px JPEG '+quality)
+          qrCount++
+        }
+        if(process.env.BIGE_CARDS_QR_EVIDENCE==='1'){
+          mkdirSync('output/cards-v23',{recursive:true})
+          writeFileSync('output/cards-v23/'+name+'-'+lang+'-'+id+'.png',on.png)
+        }
+        console.log(name,lang,id,'footer pixels',changed,'default unchanged; own QR matrix passed')
+      }
+      // OPEN and sample must not expose a percentage badge even with a true flag.
+      const open={v:1,lang:'zh',e:'NNNN',d:'u',j:'u',r:'u',c:'u'}
+      const ordinary={v:1,lang:'en',e:'AAAA',d:18,j:24,r:31,c:20}
+      for(const [profile,sample] of [[open,false],[ordinary,false],[fixture('en','full_throttle'),true]]){
+        const off=await draw(profile,false,sample),on=await draw(profile,true,sample)
+        assert.deepEqual(await raw(off.png),await raw(on.png))
+        assert(!on.texts.includes(caveat(profile.lang)))
+      }
+      assert.deepEqual(violations,[])
+      console.log(name,'4 localized eligible cards, forced flag on OPEN/ordinary/sample invisible, '+qrCount+' QR decodes, zero external requests')
+      await ctx.close()
+    }finally{await browser.close()}
+  }
+}finally{await new Promise(r=>server.close(r))}
