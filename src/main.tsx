@@ -385,27 +385,28 @@ function Modal({
         if (e.key !== 'Tab') return
         const list = Array.from(
           ref.current?.querySelectorAll<HTMLElement>(
-            'a[href],button:not(:disabled),textarea:not(:disabled),input:not(:disabled),[tabindex="0"]',
+            'a[href],button,textarea,input:not([type="hidden"]),select,[tabindex]',
           ) || [],
-        ).filter((el) => el.getClientRects().length > 0)
+        ).filter(
+          (el) =>
+            el.tabIndex >= 0 &&
+            !el.matches(':disabled') &&
+            !el.closest('[inert]') &&
+            el.getClientRects().length > 0 &&
+            getComputedStyle(el).visibility === 'visible',
+        )
         if (!list.length) return
-        const first = list[0],
-          last = list[list.length - 1]
-        if (
-          e.shiftKey &&
-          (document.activeElement === first ||
-            !ref.current?.contains(document.activeElement))
-        ) {
-          e.preventDefault()
-          last.focus()
-        } else if (
-          !e.shiftKey &&
-          (document.activeElement === last ||
-            !ref.current?.contains(document.activeElement))
-        ) {
-          e.preventDefault()
-          first.focus()
-        }
+        // Safari's default Tab order can skip links even inside a modal.
+        // Advance every Tab explicitly in the dialog's visible DOM order.
+        e.preventDefault()
+        const position = list.indexOf(document.activeElement as HTMLElement)
+        const next =
+          position < 0
+            ? e.shiftKey
+              ? list.length - 1
+              : 0
+            : (position + (e.shiftKey ? -1 : 1) + list.length) % list.length
+        list[next].focus()
       }}
     >
       <div>

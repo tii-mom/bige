@@ -81,7 +81,22 @@ for(const engine of engines){
     const card=p.locator('.gallery button').first()
     await card.focus();await p.keyboard.press('Enter')
     await p.locator('dialog[open][aria-labelledby]').waitFor()
-    for(let i=0;i<4;i++){await p.keyboard.press('Tab');assert(await p.evaluate(()=>!!document.activeElement.closest('dialog')))}
+    const activeModalControl=()=>p.evaluate(()=>({
+      tag:document.activeElement?.tagName,
+      href:document.activeElement?.getAttribute('href'),
+      inDialog:!!document.activeElement?.closest('dialog[open]'),
+    }))
+    assert.deepEqual(await activeModalControl(),{tag:'BUTTON',href:null,inDialog:true})
+    await p.keyboard.press('Tab')
+    let focused=await activeModalControl()
+    assert.equal(focused.tag,'A');assert(focused.href?.startsWith('/sample#'));assert(focused.inDialog)
+    await p.keyboard.press('Tab')
+    assert.deepEqual(await activeModalControl(),{tag:'BUTTON',href:null,inDialog:true})
+    await p.keyboard.press('Shift+Tab')
+    focused=await activeModalControl()
+    assert.equal(focused.tag,'A');assert(focused.href?.startsWith('/sample#'));assert(focused.inDialog)
+    await p.keyboard.press('Shift+Tab')
+    assert.deepEqual(await activeModalControl(),{tag:'BUTTON',href:null,inDialog:true})
     await p.keyboard.press('Escape')
     assert(await card.evaluate(e=>document.activeElement===e))
     pass(engine+' keyboard and clipboard fallback/language')
