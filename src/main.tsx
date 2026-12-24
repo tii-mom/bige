@@ -129,7 +129,7 @@ function App() {
     <>
       <header>
         <a className="brand" href={home}>
-          <img width="108" src="/logo.svg" alt="BIGE" />
+          <img width="108" src="/gen2/logo.svg" alt="BIGE" />
           <sup>™</sup>
         </a>
         <nav>
@@ -312,7 +312,7 @@ function Home({ lang, en, t, copy, imp }: Props) {
             <img
               onError={useVectorFallback}
               key={code}
-              src={'/characters/' + code + '.png'}
+              src={'/gen2/characters/' + code + '.png'}
               alt={name(code)}
             />
           </div>
@@ -355,14 +355,14 @@ function Home({ lang, en, t, copy, imp }: Props) {
           {['BEDA', 'SVDA', 'SEDC'].map((c) => (
             <a key={c} style={{ background: roles[c][6] }} href={sample(c)}>
               <div>
-                <img width="66" alt="BIGE" src="/logo.svg" /> / AI PERSONALITY{' '}
+                <img width="66" alt="BIGE" src="/gen2/logo.svg" /> / AI PERSONALITY{' '}
                 <small>{t('示例', 'Sample')}</small>
               </div>
               <img
                 onError={useVectorFallback}
                 loading="lazy"
                 className="figure"
-                src={'/characters/' + c + '.png'}
+                src={'/gen2/characters/' + c + '.png'}
                 alt=""
               />
               <h3>{name(c)}</h3>
@@ -383,7 +383,7 @@ function Home({ lang, en, t, copy, imp }: Props) {
               <img
                 onError={useVectorFallback}
                 loading="lazy"
-                src={'/icons/' + c + '.png'}
+                src={'/gen2/icons/' + c + '.png'}
                 alt=""
               />
               <strong>{name(c)}</strong>
@@ -399,7 +399,7 @@ function Home({ lang, en, t, copy, imp }: Props) {
           <div className="detail">
             <img
               onError={useVectorFallback}
-              src={'/characters/' + chosen + '.png'}
+              src={'/gen2/characters/' + chosen + '.png'}
               alt=""
             />
             <b>

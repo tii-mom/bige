@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import { readFileSync } from 'node:fs'
 function setup(server, built = false) {
   server.middlewares.use((req, res, next) => {
+    if (!built && req.url.startsWith('/gen2/')) req.url = req.url.slice(5)
     if (['/ai', '/ai/'].includes(req.url.split('?')[0]))
       req.url = built ? '/ai.html' : '/ai/index.html'
     next()

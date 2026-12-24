@@ -33,7 +33,6 @@ footer:before,
   clip-path: inset(0 -100vmax);
 }
 header img {
-  filter: brightness(0) invert(1);
   transform: rotate(-4deg);
 }
 header sup,

@@ -65,7 +65,7 @@ export async function render(p: Profile, opts: Options) {
     en = p.lang === 'en'
   const [art, logo, splash] = await Promise.all([
     character(code),
-    picture('/logo.svg'),
+    picture('/gen2/logo.svg'),
     picture('/splash.svg').catch(() => null),
   ])
   const canvas = document.createElement('canvas')

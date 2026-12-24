@@ -1,9 +1,10 @@
 import { requestCard } from '../src/compat.ts'
-import { readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { cpSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 const preview = process.argv[2] === 'preview'
 const dir = preview ? 'output/protocol-check/site/' : 'dist/'
 const read = (file) => readFileSync(dir + file, 'utf8')
 const write = (file, body) => writeFileSync(dir + file, body)
+for (const asset of ['characters', 'icons', 'logo.svg']) cpSync(dir + asset, dir + 'gen2/' + asset, {recursive:true})
 const home = read('index.html')
 for (const [route, title] of Object.entries({
   play: 'AI 人格镜像',
@@ -53,9 +54,9 @@ if (preview) {
 // Keep legacy favicon lookups and new social previews on BIGE artwork.
 const sharp = (await import('sharp')).default
 const avatar = (size) =>
-  sharp(dir + 'characters/SEIC.png')
+  sharp(dir + 'eye-b.svg', { density: 720 })
     .resize(size, size)
-    .flatten({ background: '#f8f6f0' })
+    .flatten({ background: '#14121b' })
 await avatar(512)
   .png()
   .toFile(dir + 'bige-mirror-v1.png')
@@ -65,6 +66,8 @@ await avatar(512)
 await avatar(180)
   .png()
   .toFile(dir + 'apple-touch-icon.png')
+await avatar(512).png().toFile(dir + 'eye-b-512.png')
+await avatar(180).png().toFile(dir + 'eye-b-180.png')
 const png = await avatar(64).png().toBuffer()
 const ico = Buffer.from([
   0, 0, 1, 0, 1, 0, 64, 64, 0, 0, 1, 0, 32, 0, 0, 0, 0, 0, 22, 0, 0, 0,
@@ -74,7 +77,7 @@ write('favicon.ico', Buffer.concat([ico, png]))
 const host = preview
   ? 'https://protocol-v1.bige-life.pages.dev'
   : 'https://bige.life'
-const meta = `<link rel="icon" type="image/png" href="/bige-mirror-v1.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:site_name" content="BIGE"><meta property="og:image" content="${host}/bige-mirror-v1.png"><meta name="twitter:card" content="summary"><meta name="twitter:image" content="${host}/bige-mirror-v1.png">`
+const meta = `<link rel="icon" type="image/png" href="/eye-b-512.png"><link rel="apple-touch-icon" href="/eye-b-180.png"><meta property="og:site_name" content="BIGE"><meta property="og:image" content="${host}/eye-b-512.png"><meta name="twitter:card" content="summary"><meta name="twitter:image" content="${host}/eye-b-512.png">`
 for (const route of ['index', 'play', 'result', 'sample', 'import']) {
   const file = route + '.html'
   write(

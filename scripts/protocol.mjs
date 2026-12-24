@@ -151,7 +151,7 @@ No private details in links. For the complete bilingual instructions see https:/
 )
 write(
   'public/ai/index.html',
-  `<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BIGE · AI Protocol V1</title><link rel="stylesheet" href="/protocol.css"><header><a href="/"><img src="/logo.svg" width="108" alt="BIGE"></a><nav><a href="#zh">中文</a>　<a href="#en">English</a></nav></header><main><b>✳　BIGE–16　/　V1</b><h1>AI 公开协议<br>AI Protocol</h1><a href="/ai/schema.json">JSON Schema ↗</a>　<a href="/llms.txt">llms.txt ↗</a>　<a href="/import">导入 / Import ↗</a>${Object.entries(
+  `<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BIGE · AI Protocol V1</title><link rel="stylesheet" href="/protocol.css"><header><a href="/"><img src="/gen2/logo.svg" width="108" alt="BIGE"></a><nav><a href="#zh">中文</a>　<a href="#en">English</a></nav></header><main><b>✳　BIGE–16　/　V1</b><h1>AI 公开协议<br>AI Protocol</h1><a href="/ai/schema.json">JSON Schema ↗</a>　<a href="/llms.txt">llms.txt ↗</a>　<a href="/import">导入 / Import ↗</a>${Object.entries(
     { zh, en },
   )
     .map(

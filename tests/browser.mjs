@@ -40,7 +40,7 @@ for (const engine of engines) {
         (u.origin !== base ||
           req.method() !== 'GET' ||
           (p.url().includes('/result') &&
-            u.pathname.startsWith('/characters/')) ||
+            /\/(characters\/|icons\/)/.test(u.pathname)) ||
           /privateprobe|[?&]d=|AAAA|#v=/.test(req.url()))
       ) {
         issues.push(req.url())
