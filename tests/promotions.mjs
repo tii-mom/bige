@@ -37,7 +37,7 @@ try {
 } finally {
   await server.close()
 }
-const targets = ['https://3api.shop/api-relay', 'https://a9.lat/greenpaper/']
+const targets = ['https://3api.shop/', 'https://a9.lat/']
 const out = 'output/v11'
 mkdirSync(out, { recursive: true })
 for (const [version, baseURL] of [
@@ -127,6 +127,16 @@ for (const [version, baseURL] of [
                 for (const [i, target] of targets.entries()) {
                   const a = module.locator('a').nth(i)
                   assert.equal(await a.getAttribute('href'), target)
+                  const card = module.locator("article").nth(i)
+                  assert(await card.evaluate(el => {
+                    const r = el.getBoundingClientRect()
+                    const points = [el.querySelector("img"), el.querySelector("h3")].map(n => {
+                      const b = n.getBoundingClientRect()
+                      return [b.x + b.width / 2, b.y + b.height / 2]
+                    })
+                    points.push([r.right - 16, r.top + 25])
+                    return points.every(([x,y]) => document.elementFromPoint(x,y)?.closest("a") === el.querySelector("a"))
+                  }))
                   assert.equal(
                     await a.getAttribute('rel'),
                     'noopener noreferrer',
