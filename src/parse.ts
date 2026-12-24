@@ -79,6 +79,7 @@ export function parse(raw: string, json = false) {
 // Public, fixed first-party origins only. The preview host is only accepted
 // by an explicitly preview-mode caller. Parsing is entirely local.
 const productionOrigin = 'https://bige.life'
+const wwwOrigin = 'https://www.bige.life'
 const previewOrigin = 'https://protocol-v1.bige-life.pages.dev'
 const knownSources = new Set(['chatgpt.com', 'gemini.google.com', 'claude.ai'])
 export function validateResultQuery(search = '') {
@@ -134,8 +135,8 @@ export function parseInput(raw: string, expectedOrigin = productionOrigin) {
     const url = new URL(clean)
     const origins =
       expectedOrigin === previewOrigin
-        ? [productionOrigin, previewOrigin]
-        : [productionOrigin]
+        ? [productionOrigin, wwwOrigin, previewOrigin]
+        : [productionOrigin, wwwOrigin]
     if (
       url.protocol !== 'https:' ||
       !origins.includes(url.origin) ||
