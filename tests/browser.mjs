@@ -89,12 +89,12 @@ for (const engine of engines) {
       assert.equal(width, 1080)
       assert.equal(height, tall ? 1920 : 1350)
       const rgba = await sharp(buffer)
-        .extract({ top: height - 300, left: 680, width: 400, height: 300 })
+        .extract({ top: height - 420, left: 600, width: 480, height: 420 })
         .ensureAlpha()
         .raw()
         .toBuffer()
       assert.equal(
-        jsQR(new Uint8ClampedArray(rgba), 400, 300)?.data,
+        jsQR(new Uint8ClampedArray(rgba), 480, 420)?.data,
         'https://bige.life',
       )
       const same = await p.locator('.poster img').evaluate(async (img) => {

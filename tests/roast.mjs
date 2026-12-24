@@ -48,11 +48,11 @@ try {
         p.getByText('下载 PNG', { exact: true }).click(),
       ])
       const rgba = await sharp(await dl.path())
-        .extract({ left: 680, top: 1050, width: 400, height: 300 })
+        .extract({ left: 600, top: 930, width: 480, height: 420 })
         .ensureAlpha()
         .raw()
         .toBuffer()
-      const url = jsQR(new Uint8ClampedArray(rgba), 400, 300)?.data
+      const url = jsQR(new Uint8ClampedArray(rgba), 480, 420)?.data
       assert.equal(url, 'https://bige.life')
       assert(!p.url().includes('roast'))
       await dl.saveAs('output/BIGE-roast.png')

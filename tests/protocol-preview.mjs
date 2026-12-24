@@ -181,12 +181,12 @@ for (const engine of selectedEngines()) {
       assert.equal(m.height, h)
       const qr = await image
         .clone()
-        .extract({ left: 680, top: h - 300, width: 400, height: 300 })
+        .extract({ left: 600, top: h - 420, width: 480, height: 420 })
         .ensureAlpha()
         .raw()
         .toBuffer()
       assert.equal(
-        jsQR(new Uint8ClampedArray(qr), 400, 300)?.data,
+        jsQR(new Uint8ClampedArray(qr), 480, 420)?.data,
         'https://bige.life',
       )
       const pixels = await poster.evaluate(async (img) => {
