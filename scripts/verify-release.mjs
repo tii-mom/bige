@@ -58,7 +58,7 @@ try {
   await run('pnpm',['run','build'],{cwd:offdir})
   off = await staticQA(join(offdir,'dist'))
   await runCase('promotions-enabled-disabled',['tests/promotions.mjs',live.url,off.url])
-  const newCases = readdirSync('tests').filter(f=>/^(v2[123]-.*|cards-v21|privacy-v21|protocol-v21-routes)\.mjs$/.test(f)).sort()
+  const newCases = readdirSync('tests').filter(f=>/^(v2[123]-.*|cards-v2[13]|privacy-v21|protocol-v21-routes)\.mjs$/.test(f)).sort()
   for (const name of newCases) await runCase(name,['tests/'+name],name==='cards-v21.mjs'?{...fixture,BIGE_CARDS_FUNCTIONAL_ONLY:'1'}:fixture)
   }
   if(results.some(x=>x.status==='FAIL'))throw Error('Release verification failed: '+results.filter(x=>x.status==='FAIL').map(x=>x.name).join(', '))
