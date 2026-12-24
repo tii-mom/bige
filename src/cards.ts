@@ -204,6 +204,11 @@ export async function render(p: Profile, opts: Options) {
   // A true four-module quiet zone and large modules survive phone previews.
   const qr = QRCode.create(en ? origin + '/?lang=en' : origin, {
     errorCorrectionLevel: 'M',
+    // The static Chinese home URL's automatic mask 2 was independently
+    // unreadable on full-poster Ubuntu WebKit JPEG 390/q75 twice. Standard
+    // mask 0 fixes that exact synthetic image without changing its payload,
+    // correction level, modules, quiet zone, or any surrounding artwork.
+    maskPattern: en ? undefined : 0,
   }).modules
   const q = 9
   const qrSize = (qr.size + 8) * q
